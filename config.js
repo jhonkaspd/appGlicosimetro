@@ -6,5 +6,5 @@
     a URL não muda e este arquivo não precisa ser alterado.
 */
 window.APP_CONFIG = {
-  API_URL: 'COLE_AQUI_A_URL_DO_APPS_SCRIPT/exec'
+  API_URL: 'https://script.google.com/macros/s/AKfycbzVhz0tP4LUz7OhiOCRuso3wwZlDazIt251ffP7YYpsU2Dc5UcCrTaVDvG44NCsbXwX/exec'
 };
