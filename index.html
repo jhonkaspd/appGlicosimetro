@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<!--
+  Teste Semanal do Glicosímetro — PWA | index.html
+  Versão: 1.3 | Dezembro 2026
+  + Versão PWA (GitHub Pages): instalável, ícone próprio, abre em tela cheia
+  + Telas iguais às do web app (login, teste, cadastros, histórico)
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Teste Semanal do Glicosímetro</title>
+  <meta name="theme-color" content="#004B52">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Glicosímetro">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-in">
+      <div>
+        <h1>Teste Semanal do Glicosímetro</h1>
+        <p>FOR.0451 · Laboratório</p>
+      </div>
+      <div class="topo-acoes">
+        <div id="usuarioBox" class="usuario hidden">
+          <span id="usuarioNome"></span>
+          <button type="button" id="btnSair" class="link-claro">Trocar</button>
+        </div>
+        <button type="button" id="btnInstalar" class="btn-instalar hidden">Instalar</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="dicaIos" class="dica-ios hidden">
+      Para instalar no iPhone: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.
+    </div>
+    <div id="carregando" class="card centro">
+      <div class="spinner"></div>
+      <p class="muted">Carregando cadastros…</p>
+    </div>
+
+    <!-- LOGIN -->
+    <section id="telaLogin" class="card hidden">
+      <h2>Identificação</h2>
+      <p class="muted">Informe sua matrícula para registrar o teste.</p>
+      <form id="formLogin" autocomplete="off">
+        <label for="matricula">Matrícula</label>
+        <input id="matricula" inputmode="numeric" pattern="[0-9]*" maxlength="10" required>
+        <button type="submit" class="btn" id="btnEntrar">Entrar</button>
+      </form>
+    </section>
+
+    <!-- FORMULÁRIO -->
+    <section id="telaForm" class="hidden">
+      <nav class="abas">
+        <button type="button" class="aba ativa" data-aba="abaTeste">Registrar teste</button>
+        <button type="button" class="aba" data-aba="abaCadastros">Cadastros</button>
+      </nav>
+
+      <div id="abaTeste">
+      <form id="formTeste" class="card" autocomplete="off" novalidate>
+        <h2>Registrar teste</h2>
+
+        <div class="grade">
+          <div class="campo">
+            <label for="unidade">Unidade</label>
+            <select id="unidade" required></select>
+          </div>
+          <div class="campo" id="campoSetor">
+            <label for="setor">Setor</label>
+            <select id="setor"></select>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="glicosimetro">Código do equipamento</label>
+          <input id="glicosimetro" list="listaGlic" placeholder="Ex.: GLIC1494" autocapitalize="characters" required>
+          <datalist id="listaGlic"></datalist>
+          <div id="avisoGlic" class="dica hidden"></div>
+          <button type="button" class="link-novo" data-cad="equip">+ Cadastrar equipamento</button>
+        </div>
+
+        <div class="grade">
+          <div class="campo">
+            <label for="loteFita">Fita · lote</label>
+            <select id="loteFita" required></select>
+            <button type="button" class="link-novo" data-cad="fita">+ Cadastrar lote</button>
+          </div>
+          <div class="campo">
+            <label for="loteControle">Controle · lote</label>
+            <select id="loteControle" required></select>
+            <button type="button" class="link-novo" data-cad="controle">+ Cadastrar lote</button>
+          </div>
+        </div>
+
+        <div class="grade">
+          <div class="campo nivel">
+            <label for="n1">Controle 1 (mg/dL)</label>
+            <input id="n1" type="number" inputmode="numeric" step="1" required>
+            <div class="faixa" id="faixa1"></div>
+            <span class="pill hidden" id="pill1"></span>
+          </div>
+          <div class="campo nivel">
+            <label for="n2">Controle 2 (mg/dL)</label>
+            <input id="n2" type="number" inputmode="numeric" step="1" required>
+            <div class="faixa" id="faixa2"></div>
+            <span class="pill hidden" id="pill2"></span>
+          </div>
+        </div>
+
+        <div id="boxAcao" class="alerta hidden">
+          <strong>Resultado fora do valor de referência.</strong>
+          Descreva a análise e a ação corretiva e comunique a supervisão.
+          <textarea id="acao" rows="3" maxlength="1000" placeholder="Ex.: repetido o controle; equipamento retirado de uso e supervisão comunicada."></textarea>
+        </div>
+
+        <div class="campo">
+          <label for="obs">Observações (opcional)</label>
+          <textarea id="obs" rows="2" maxlength="500"></textarea>
+        </div>
+
+        <button type="submit" class="btn" id="btnEnviar">Registrar teste</button>
+      </form>
+
+      <section class="card">
+        <div class="titulo-linha">
+          <h2>Testes do mês</h2>
+          <span class="muted" id="histMes"></span>
+        </div>
+        <div id="semanas" class="semanas"></div>
+        <div id="histLista"></div>
+      </section>
+      </div>
+
+      <!-- CADASTROS -->
+      <div id="abaCadastros" class="hidden">
+        <div class="segmento">
+          <button type="button" class="seg ativa" data-cad="equip">Equipamento</button>
+          <button type="button" class="seg" data-cad="fita">Lote da fita</button>
+          <button type="button" class="seg" data-cad="controle">Lote de controle</button>
+        </div>
+
+        <form id="formEquip" class="card cad" data-cad="equip" autocomplete="off" novalidate>
+          <h2>Novo equipamento</h2>
+          <div class="campo">
+            <label for="eqCodigo">Código do equipamento</label>
+            <input id="eqCodigo" placeholder="GLIC0000" maxlength="8" autocapitalize="characters" required>
+          </div>
+          <div class="campo">
+            <label for="eqModelo">Modelo</label>
+            <input id="eqModelo">
+          </div>
+          <div class="campo">
+            <label for="eqObs">Observações (opcional)</label>
+            <textarea id="eqObs" rows="2" maxlength="300"></textarea>
+          </div>
+          <button type="submit" class="btn">Cadastrar equipamento</button>
+        </form>
+
+        <form id="formFita" class="card cad hidden" data-cad="fita" autocomplete="off" novalidate>
+          <h2>Novo lote de fita</h2>
+          <div class="grade">
+            <div class="campo">
+              <label for="fiLote">Nº do lote</label>
+              <input id="fiLote" inputmode="numeric" maxlength="20" required>
+            </div>
+            <div class="campo">
+              <label for="fiValidade">Validade</label>
+              <input id="fiValidade" type="date" required>
+            </div>
+          </div>
+          <button type="submit" class="btn">Cadastrar lote da fita</button>
+        </form>
+
+        <form id="formControle" class="card cad hidden" data-cad="controle" autocomplete="off" novalidate>
+          <h2>Novo lote de controle</h2>
+          <div class="campo">
+            <label for="ctLote">Nº do lote</label>
+            <input id="ctLote" inputmode="numeric" maxlength="20" required>
+          </div>
+          <p class="muted">Copie a validade e a faixa de cada nível da bula do controle.</p>
+          <div class="grade">
+            <fieldset class="nivel-box">
+              <legend>Nível 1</legend>
+              <label for="ctVal1">Validade</label>
+              <input id="ctVal1" type="date" required>
+              <div class="grade mini">
+                <div><label for="ctMin1">Mín.</label><input id="ctMin1" type="number" inputmode="numeric" required></div>
+                <div><label for="ctMax1">Máx.</label><input id="ctMax1" type="number" inputmode="numeric" required></div>
+              </div>
+            </fieldset>
+            <fieldset class="nivel-box">
+              <legend>Nível 2</legend>
+              <label for="ctVal2">Validade</label>
+              <input id="ctVal2" type="date" required>
+              <div class="grade mini">
+                <div><label for="ctMin2">Mín.</label><input id="ctMin2" type="number" inputmode="numeric" required></div>
+                <div><label for="ctMax2">Máx.</label><input id="ctMax2" type="number" inputmode="numeric" required></div>
+              </div>
+            </fieldset>
+          </div>
+          <button type="submit" class="btn">Cadastrar lote de controle</button>
+        </form>
+
+        <p class="muted centro">O cadastro já fica disponível no app e é enviado à base da plataforma na próxima sincronização.</p>
+      </div>
+    </section>
+
+    <!-- CONFIRMAÇÃO -->
+    <section id="telaOk" class="card hidden centro">
+      <div id="okIcone" class="ok-icone">✓</div>
+      <h2 id="okTitulo">Teste registrado</h2>
+      <div id="okResumo" class="ok-resumo"></div>
+      <p id="okAviso" class="alerta hidden">Resultado fora da faixa: a supervisão deve ser comunicada. Um plano de ação será aberto na plataforma.</p>
+      <button type="button" class="btn" id="btnNovo">Registrar outro teste</button>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
