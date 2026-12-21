@@ -1,5 +1,7 @@
 /*
   Teste Semanal do Glicosímetro — PWA | sw.js
+  Versão: 1.5 | Dezembro 2026
+  + Nova versão do cache para os celulares baixarem a tela de cadastro atualizada
   Versão: 1.4 | Dezembro 2026
   + Inclui temp.js no cache
   Versão: 1.3 | Dezembro 2026
@@ -7,7 +9,7 @@
     quando há internet (rede primeiro). As chamadas à API não passam pelo cache.
   Ao publicar mudanças nos arquivos, aumente VERSAO para renovar o cache.
 */
-const VERSAO = 'tse-v1.4';
+const VERSAO = 'tse-v1.5';
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'temp.js', 'config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 

@@ -1,5 +1,7 @@
 /*
   Registros do Laboratório — PWA | temp.js
+  Versão: 1.1 | Dezembro 2026
+  + Removida a opção PPD/Candidina/medicação: leituras por dia só pela escolha 1 ou 2
   Versão: 1.0 | Dezembro 2026
   + Início com unidade, resumo de temperaturas e do teste do glicosímetro
   + Temperaturas do dia, registrar leitura, ação corretiva, leitura de QR Code
@@ -11,7 +13,7 @@ var T = {
   painel: null, equip: null, turno: null, eventos: {}, acao: null, provFeitas: {}, persistiu: null, lembrete: 30,
   qrStream: null, qrTimer: null, qrDestino: 'leitura', qrDetector: null, qrCanvas: null,
   mes: null, mesEquip: null, mesAno: null, mesMes: null, mesSel: null,
-  tipoCad: 'Refrigerador', leiturasCad: null, ppd: false, horarios: null
+  tipoCad: 'Refrigerador', leiturasCad: null, horarios: null
 };
 var JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
 var NOMES_DIAS = { seg: 'Segunda', ter: 'Terça', qua: 'Quarta', qui: 'Quinta', sex: 'Sexta', sab: 'Sábado', dom: 'Domingo' };
@@ -65,9 +67,8 @@ document.addEventListener('DOMContentLoaded', function () {
   $('mesProx').addEventListener('click', function () { moverMes(1); });
   $('mesPdf').addEventListener('click', baixarPdf);
 
-  $('ceUma').addEventListener('click', function () { T.leiturasCad = 1; T.ppd = false; renderCadEquip(); });
+  $('ceUma').addEventListener('click', function () { T.leiturasCad = 1; renderCadEquip(); });
   $('ceDuas').addEventListener('click', function () { T.leiturasCad = 2; renderCadEquip(); });
-  $('cePPD').addEventListener('click', function () { T.ppd = !T.ppd; T.leiturasCad = null; renderCadEquip(); });
   $('ceLerQR').addEventListener('click', function () { abrirQR('cadastro'); });
   $('ceEnviar').addEventListener('click', enviarCadEquip);
 
@@ -585,7 +586,7 @@ function abrirCadEquip() {
     S.dados.unidadesTodas.forEach(function (u) { sel.appendChild(opcao(u, u)); });
     sel.value = tUnidade();
     ['ceIdent', 'ceSetor', 'cePatr', 'ceTermo'].forEach(function (id) { $(id).value = ''; });
-    T.tipoCad = 'Refrigerador'; T.leiturasCad = null; T.ppd = false;
+    T.tipoCad = 'Refrigerador'; T.leiturasCad = null;
     aplicarTipoCad();
     mostrar('telaCadEquip');
   }).catch(function (e) { toast(textoErro(e), true); });
@@ -607,13 +608,10 @@ function renderCadEquip() {
     return '<button type="button" class="tipo-card" aria-pressed="' + (x.tipo === T.tipoCad) + '" data-tipo="' + esc(x.tipo) + '"><b>' + esc(x.tipo) + '</b><span>' + esc(x.form + ' · ' + x.faixaTxt) + '</span></button>';
   }).join('');
   $('ceTipos').querySelectorAll('[data-tipo]').forEach(function (b) {
-    b.addEventListener('click', function () { T.tipoCad = b.dataset.tipo; T.leiturasCad = null; T.ppd = false; aplicarTipoCad(); });
+    b.addEventListener('click', function () { T.tipoCad = b.dataset.tipo; T.leiturasCad = null; aplicarTipoCad(); });
   });
   $('ceForm').textContent = 'padrão do ' + t.form;
-  var ehRef = t.tipo === 'Refrigerador';
-  $('cePPD').classList.toggle('hidden', !ehRef);
-  $('cePPD').setAttribute('aria-pressed', T.ppd ? 'true' : 'false');
-  var n = T.leiturasCad || (ehRef && T.ppd ? 2 : t.leituras);
+  var n = T.leiturasCad || t.leituras;
   $('ceUma').setAttribute('aria-pressed', n === 1 ? 'true' : 'false');
   $('ceDuas').setAttribute('aria-pressed', n === 2 ? 'true' : 'false');
   var nomes = { Atual: 'Atual', Min: 'Mín.', Max: 'Máx.' };
@@ -625,10 +623,10 @@ function renderCadEquip() {
 
 function enviarCadEquip() {
   var t = tipoAtualCad();
-  var n = T.leiturasCad || (t.tipo === 'Refrigerador' && T.ppd ? 2 : t.leituras);
+  var n = T.leiturasCad || t.leituras;
   var p = { matricula: S.user && S.user.matricula, tipo: T.tipoCad, identificacao: $('ceIdent').value.trim(), unidade: $('ceUnidade').value,
     setor: $('ceSetor').value.trim(), patrimonio: $('cePatr').value.trim(), termometro: $('ceTermo').value.trim(),
-    min: $('ceMin').value.trim(), max: $('ceMax').value.trim(), leituras: n, ppd: T.ppd };
+    min: $('ceMin').value.trim(), max: $('ceMax').value.trim(), leituras: n };
   if (p.identificacao.length < 3) { $('ceIdent').focus(); return toast('Informe a identificação do equipamento.', true); }
   if (tNum(p.max) === null) return toast('Informe a temperatura máxima permitida.', true);
   if (S.enviando) return;
