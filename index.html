@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <!--
   Teste Semanal do Glicosímetro — PWA | index.html
+  Versão: 1.4 | Dezembro 2026
+  + App passa a se chamar Registros do Laboratório, com tela de Início
+  + Controle de temperatura: painel do dia, leitura, ação corretiva, QR Code,
+    mapa do mês, cadastro de equipamento e horário de funcionamento
   Versão: 1.3 | Dezembro 2026
   + Versão PWA (GitHub Pages): instalável, ícone próprio, abre em tela cheia
   + Telas iguais às do web app (login, teste, cadastros, histórico)
@@ -9,11 +13,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Teste Semanal do Glicosímetro</title>
+  <title>Registros do Laboratório</title>
   <meta name="theme-color" content="#004B52">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Glicosímetro">
+  <meta name="apple-mobile-web-app-title" content="Registros Lab">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -24,8 +28,8 @@
   <header class="topo">
     <div class="topo-in">
       <div>
-        <h1>Teste Semanal do Glicosímetro</h1>
-        <p>FOR.0451 · Laboratório</p>
+        <h1>Registros do Laboratório</h1>
+        <p id="topoSub">Glicosímetro e temperaturas</p>
       </div>
       <div class="topo-acoes">
         <div id="usuarioBox" class="usuario hidden">
@@ -41,13 +45,13 @@
     <div id="dicaIos" class="dica-ios hidden">
       Para instalar no iPhone: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.
     </div>
-    <div id="carregando" class="card centro">
+    <div id="carregando" data-tela class="card centro">
       <div class="spinner"></div>
       <p class="muted">Carregando cadastros…</p>
     </div>
 
     <!-- LOGIN -->
-    <section id="telaLogin" class="card hidden">
+    <section id="telaLogin" data-tela class="card hidden">
       <h2>Identificação</h2>
       <p class="muted">Informe sua matrícula para registrar o teste.</p>
       <form id="formLogin" autocomplete="off">
@@ -57,8 +61,214 @@
       </form>
     </section>
 
+    <!-- INÍCIO -->
+    <section id="telaInicio" data-tela class="hidden">
+      <div class="card unidade-card">
+        <label for="tempUnidade">Unidade</label>
+        <select id="tempUnidade"></select>
+      </div>
+
+      <button type="button" class="card card-link" id="cardTemp">
+        <div class="card-topo">
+          <div class="icone-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00995D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg></div>
+          <div class="card-titulo"><b>Temperaturas</b><span id="inicioTempSub">Carregando…</span></div>
+          <svg class="seta" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E706A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </div>
+        <div class="progresso-linha"><span id="inicioTempProg">—</span><span id="inicioTempPct" class="muted"></span></div>
+        <div class="barra-prog"><div id="inicioTempBarra" style="width:0%"></div></div>
+        <div class="chips" id="inicioTempChips"></div>
+      </button>
+
+      <button type="button" class="card card-link" id="cardGlic">
+        <div class="card-topo">
+          <div class="icone-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00995D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="m9.5 14 2 2 3.5-4"/></svg></div>
+          <div class="card-titulo"><b>Teste do glicosímetro</b><span id="inicioGlicSub">FOR.0451 · teste semanal</span></div>
+          <svg class="seta" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E706A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </div>
+        <div class="chips" id="inicioGlicChips"></div>
+      </button>
+
+      <div class="grade duas">
+        <button type="button" class="atalho atalho-verde" id="btnInicioQR">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="13" width="4" height="4"/></svg>
+          <span>Ler QR Code do termômetro</span>
+        </button>
+        <button type="button" class="atalho" id="btnInicioMes">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#004B52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+          <span>Mapa do mês</span>
+        </button>
+      </div>
+
+      <button type="button" class="card linha-link" id="btnInicioCadEquip">
+        <span>Cadastrar equipamento de temperatura</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E706A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+      <button type="button" class="card linha-link" id="btnInicioHorarios">
+        <span>Horário de funcionamento</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E706A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+    </section>
+
+    <!-- TEMPERATURAS DE HOJE -->
+    <section id="telaTemp" data-tela class="hidden">
+      <div class="barra"><button type="button" class="voltar" data-ir="inicio" aria-label="Voltar">‹</button><div><b>Temperaturas</b><span id="tempSub"></span></div></div>
+      <div class="kpis">
+        <div><b id="kpiFeitas">—</b><span>leituras feitas</span></div>
+        <div><b id="kpiFora" class="kpi-nc">—</b><span>fora da faixa</span></div>
+        <div><b id="kpiAtrasadas" class="kpi-nc">—</b><span>atrasadas</span></div>
+      </div>
+      <div id="tempAviso" class="dica-ios hidden"></div>
+      <div id="tempLista" class="lista-equip"></div>
+      <div class="rodape-fixo">
+        <button type="button" class="btn" id="btnTempQR">Ler QR Code do termômetro</button>
+        <button type="button" class="btn btn-claro" id="btnTempMes">Mapa do mês</button>
+      </div>
+    </section>
+
+    <!-- REGISTRAR LEITURA -->
+    <section id="telaLeitura" data-tela class="hidden">
+      <div class="barra"><button type="button" class="voltar" data-ir="temp" aria-label="Voltar">‹</button><div><b id="leTitulo"></b><span id="leSub"></span></div></div>
+      <div class="card">
+        <div class="titulo-linha"><span class="rotulo-campo" id="leRotulo">Temperatura</span><span class="pill" id="leStatus"></span></div>
+        <div id="leBlocoAtual" class="atual-linha">
+          <button type="button" class="passo" id="leMenos" aria-label="Diminuir 0,1 grau">−</button>
+          <div class="atual-valor"><input id="leAtual" inputmode="decimal" aria-label="Temperatura atual" placeholder="0,0"><span>°C</span></div>
+          <button type="button" class="passo" id="leMais" aria-label="Aumentar 0,1 grau">+</button>
+        </div>
+        <div class="faixa-vis">
+          <div class="faixa-trilho"><div class="faixa-ok" id="leZona"></div>
+            <div class="marca" id="leMarcaMin"></div><div class="marca" id="leMarcaMax"></div><div class="bola" id="leMarcaAtual"></div></div>
+          <div class="faixa-legenda"><span id="leEscMin"></span><b id="leFaixaTxt"></b><span id="leEscMax"></span></div>
+        </div>
+        <div class="grade duas" id="leBlocoMinMax">
+          <div class="campo" id="leCampoMin"><label for="leMin">Mínima (°C)</label><input id="leMin" inputmode="decimal" placeholder="0,0"></div>
+          <div class="campo" id="leCampoMax"><label for="leMax">Máxima (°C)</label><input id="leMax" inputmode="decimal" placeholder="0,0"></div>
+        </div>
+        <div class="muted" id="leDicaMinMax">Mínima e máxima desde a última leitura, como marca o termômetro. Depois de anotar, zere a memória do termômetro.</div>
+      </div>
+      <div id="leAlerta" class="alerta hidden"><b>Fora da faixa.</b> Ao registrar, o app abre as providências do formulário.</div>
+      <div class="card">
+        <div class="rotulo-campo">Houve algum evento? (opcional)</div>
+        <div class="chips" id="leEventos"></div>
+        <div class="campo"><label for="leObs">Observação</label><textarea id="leObs" rows="2" maxlength="500"></textarea></div>
+      </div>
+      <div class="linha-info"><span>Responsável: <b id="leResp"></b></span><span>Turno: <b id="leTurno"></b></span></div>
+      <button type="button" class="btn" id="leEnviar">Registrar leitura</button>
+    </section>
+
+    <!-- AÇÃO CORRETIVA -->
+    <section id="telaAcao" data-tela class="hidden">
+      <div class="barra barra-nc"><button type="button" class="voltar" data-ir="temp" aria-label="Voltar">‹</button><div><b>Ação corretiva</b><span id="acEquip"></span></div></div>
+      <div class="card card-nc"><div class="valor-nc" id="acValor"></div><div id="acFaixa"></div></div>
+      <div class="card">
+        <b>Providências do formulário</b>
+        <div class="muted">Marque o que foi feito, na ordem.</div>
+        <div id="acPassos" class="passos"></div>
+      </div>
+      <div class="card">
+        <b>O problema persistiu depois da primeira providência?</b>
+        <div class="grade duas" style="margin-top:10px">
+          <button type="button" class="opcao-btn" id="acSim" aria-pressed="false">Sim</button>
+          <button type="button" class="opcao-btn" id="acNao" aria-pressed="false">Não</button>
+        </div>
+        <div class="campo" style="margin-top:12px"><label for="acTexto">Descreva a ação tomada</label>
+          <textarea id="acTexto" rows="3" maxlength="1000" placeholder="Ex.: termostato ajustado do 3 para o 4; amostras transferidas para o Refrigerador Coleta 01."></textarea></div>
+      </div>
+      <div class="card card-suave">
+        <b>Lembrar de medir de novo em</b>
+        <div class="chips" id="acLembretes"></div>
+        <div class="muted">O equipamento fica marcado como “Reavaliar” na lista até a nova leitura.</div>
+      </div>
+      <button type="button" class="btn btn-nc" id="acEnviar">Registrar ação corretiva</button>
+      <p class="muted centro">A ação fica Aberta. A supervisão conclui na plataforma.</p>
+    </section>
+
+    <!-- LER QR CODE -->
+    <section id="telaQR" data-tela class="hidden">
+      <div class="barra"><button type="button" class="voltar" id="qrVoltar" aria-label="Voltar">‹</button><div><b>Ler QR Code</b><span>Aponte para a etiqueta do termômetro</span></div></div>
+      <div class="camera-box">
+        <video id="qrVideo" playsinline muted></video>
+        <div class="mira"></div>
+        <div id="qrMsg" class="camera-msg">Abrindo a câmera…</div>
+      </div>
+      <div class="card">
+        <label for="qrManual">Ou digite o código da etiqueta</label>
+        <div class="linha-busca"><input id="qrManual" placeholder="Ex.: TQ-014" autocapitalize="characters"><button type="button" class="btn btn-curto" id="qrBuscar">Buscar</button></div>
+      </div>
+      <div id="qrResultado" class="card hidden"></div>
+    </section>
+
+    <!-- MAPA DO MÊS -->
+    <section id="telaMes" data-tela class="hidden">
+      <div class="barra"><button type="button" class="voltar" data-ir="temp" aria-label="Voltar">‹</button><div><b>Mapa do mês</b><span>Substitui a folha mensal do formulário</span></div></div>
+      <div class="card"><label for="mesEquip">Equipamento</label><select id="mesEquip"></select></div>
+      <div class="mes-nav">
+        <button type="button" class="passo" id="mesAnt" aria-label="Mês anterior">‹</button>
+        <b id="mesTitulo"></b>
+        <button type="button" class="passo" id="mesProx" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="kpis kpis-claro">
+        <div><b id="mesFeitas">—</b><span>leituras</span></div>
+        <div><b id="mesFora" class="kpi-nc">—</b><span>fora da faixa</span></div>
+        <div><b id="mesFaixa">—</b><span>mín.–máx. °C</span></div>
+      </div>
+      <div class="card">
+        <div class="cal cal-cab"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
+        <div class="cal" id="mesCal"></div>
+        <div class="legenda"><span><i class="lg-ok"></i>Dentro da faixa</span><span><i class="lg-nc"></i>Fora da faixa</span><span><i class="lg-falta"></i>Falta leitura</span></div>
+      </div>
+      <div class="card" id="mesDetalhe"></div>
+      <button type="button" class="btn btn-escuro" id="mesPdf">Gerar PDF do mês</button>
+    </section>
+
+    <!-- CADASTRAR EQUIPAMENTO -->
+    <section id="telaCadEquip" data-tela class="hidden">
+      <div class="barra"><button type="button" class="voltar" data-ir="inicio" aria-label="Voltar">‹</button><div><b>Novo equipamento</b><span>Controle de temperatura</span></div></div>
+      <div class="card"><div class="rotulo-campo">Tipo</div><div class="tipos" id="ceTipos"></div></div>
+      <div class="card">
+        <div class="campo"><label for="ceIdent">Identificação</label><input id="ceIdent" maxlength="60"></div>
+        <div class="grade">
+          <div class="campo"><label for="ceUnidade">Unidade</label><select id="ceUnidade"></select></div>
+          <div class="campo"><label for="ceSetor">Setor</label><input id="ceSetor" maxlength="60" placeholder="Ex.: Triagem"></div>
+        </div>
+        <div class="grade">
+          <div class="campo"><label for="cePatr">Patrimônio</label><input id="cePatr" maxlength="30"></div>
+          <div class="campo"><label for="ceTermo">Termômetro (QR)</label>
+            <div class="linha-busca"><input id="ceTermo" maxlength="30" placeholder="TQ-000" autocapitalize="characters"><button type="button" class="btn-icone" id="ceLerQR" aria-label="Ler QR Code do termômetro">▣</button></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="titulo-linha"><span class="rotulo-campo">Intervalo permitido (°C)</span><span class="muted" id="ceForm"></span></div>
+        <div class="grade duas">
+          <div class="campo"><label for="ceMin">Mínimo</label><input id="ceMin" inputmode="decimal" placeholder="sem mínimo"></div>
+          <div class="campo"><label for="ceMax">Máximo</label><input id="ceMax" inputmode="decimal"></div>
+        </div>
+        <div class="rotulo-campo">Leituras por dia</div>
+        <div class="grade duas">
+          <button type="button" class="opcao-btn" id="ceUma" aria-pressed="false">1 leitura</button>
+          <button type="button" class="opcao-btn" id="ceDuas" aria-pressed="false">2 leituras</button>
+        </div>
+        <button type="button" class="toggle-linha hidden" id="cePPD" aria-pressed="false"><span class="toggle"><i></i></span><span>Guarda PPD, Candidina ou medicação. Exige 2 leituras por dia.</span></button>
+        <div class="rotulo-campo">O que se registra em cada leitura</div>
+        <div class="chips" id="ceCampos"></div>
+      </div>
+      <button type="button" class="btn" id="ceEnviar">Cadastrar equipamento</button>
+    </section>
+
+    <!-- HORÁRIO DE FUNCIONAMENTO -->
+    <section id="telaHorarios" data-tela class="hidden">
+      <div class="barra"><button type="button" class="voltar" data-ir="inicio" aria-label="Voltar">‹</button><div><b>Horário de funcionamento</b><span id="hoUnidade"></span></div></div>
+      <div class="card"><div class="grade duas" id="hoJanelas"></div>
+        <div class="muted" style="margin-top:8px">Dentro da janela a leitura aparece como pendente; depois do fim, como atrasada. Fora dos turnos abertos abaixo, nada é cobrado.</div></div>
+      <div class="card"><div class="ho-linha ho-cab"><span>Dia</span><span>Manhã</span><span>Tarde</span></div><div id="hoDias"></div></div>
+      <button type="button" class="toggle-linha card" id="hoFeriados" aria-pressed="true"><span class="toggle"><i></i></span><span>Não cobrar leituras em feriados (aba Feriados da planilha)</span></button>
+      <div class="card card-suave"><b>Equipamento com 1 leitura por dia</b> usa a janela da manhã. Em dia que a unidade só abre à tarde, usa a da tarde.</div>
+      <button type="button" class="btn" id="hoSalvar">Salvar horário</button>
+    </section>
+
     <!-- FORMULÁRIO -->
-    <section id="telaForm" class="hidden">
+    <section id="telaForm" data-tela class="hidden">
+      <div class="barra"><button type="button" class="voltar" data-ir="inicio" aria-label="Voltar">‹</button><div><b>Teste do glicosímetro</b><span>FOR.0451 · teste semanal</span></div></div>
       <nav class="abas">
         <button type="button" class="aba ativa" data-aba="abaTeste">Registrar teste</button>
         <button type="button" class="aba" data-aba="abaCadastros">Cadastros</button>
@@ -214,12 +424,13 @@
     </section>
 
     <!-- CONFIRMAÇÃO -->
-    <section id="telaOk" class="card hidden centro">
+    <section id="telaOk" data-tela class="card hidden centro">
       <div id="okIcone" class="ok-icone">✓</div>
       <h2 id="okTitulo">Teste registrado</h2>
       <div id="okResumo" class="ok-resumo"></div>
       <p id="okAviso" class="alerta hidden">Resultado fora da faixa: a supervisão deve ser comunicada. Um plano de ação será aberto na plataforma.</p>
       <button type="button" class="btn" id="btnNovo">Registrar outro teste</button>
+      <button type="button" class="btn btn-claro" data-ir="inicio">Voltar ao início</button>
     </section>
   </main>
 
@@ -227,5 +438,6 @@
 
   <script src="config.js"></script>
   <script src="app.js"></script>
+  <script src="temp.js"></script>
 </body>
 </html>

@@ -1,4 +1,18 @@
-# Teste Semanal do Glicosímetro — PWA (v1.3)
+# Registros do Laboratório — PWA (v1.4)
+
+Glicosímetro (FOR.0451) e controle de temperatura (FOR.0006, 0007, 0009 e 0015).
+
+## Atualizar da v1.3 para a v1.4
+1. Apps Script (conta pessoal): substitua o `Code.gs`, crie o arquivo `Temperatura.gs` e cole o conteúdo.
+2. Execute `configurarPlanilha()` uma vez: cria as abas Temp_Equipamentos, Temp_Leituras, Temp_AcoesCorretivas, Temp_Horarios e Feriados sem mexer nas outras.
+3. Publique em **Gerenciar implantações > editar > Nova versão** (a URL `/exec` não muda).
+4. GitHub: envie `index.html`, `app.js`, `temp.js` (novo), `styles.css`, `sw.js` e `manifest.webmanifest`. O `config.js` não muda.
+5. Na planilha, preencha a aba **Feriados** (Data, Descrição, Unidade em branco = todas).
+6. No app: Início > Horário de funcionamento de cada unidade e Cadastrar equipamento de temperatura.
+
+---
+
+# Instalação inicial
 
 App instalável (Android e iPhone) que substitui o FOR.0451. O site fica no GitHub Pages; os dados continuam no Apps Script da conta pessoal e na planilha intermediária.
 
@@ -31,7 +45,8 @@ Distribua o endereço por QR Code ou WhatsApp.
 ## Arquivos
 | Arquivo | Função |
 |---|---|
-| `index.html`, `styles.css`, `app.js` | Telas do app |
+| `index.html`, `styles.css`, `app.js` | Telas do app e glicosímetro |
+| `temp.js` | Telas de temperatura e leitura de QR Code |
 | `config.js` | URL da API (único arquivo a editar) |
 | `manifest.webmanifest` | Nome, ícones e modo tela cheia |
 | `sw.js` | Guarda os arquivos para abrir rápido |

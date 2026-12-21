@@ -1,5 +1,9 @@
 /*
   Teste Semanal do Glicosímetro — PWA | app.js
+  Versão: 1.4 | Dezembro 2026
+  + Depois do login abre a tela de Início (temp.js); o teste do glicosímetro
+    passa a ser aberto pelo cartão do Início
+  + mostrar() troca qualquer tela marcada com data-tela
   Versão: 1.3 | Dezembro 2026
   + Migrado do JavaScript.html: chamadas via fetch à API do Apps Script
   + Botão "Instalar" (Android/Chrome) e dica de instalação no iPhone
@@ -53,8 +57,9 @@ var S = { user: null, dados: null, hist: null, enviando: false, voltarAoTeste: f
   }
   function mostrar(tela) {
     $('toast').className = 'toast';
-    ['carregando', 'telaLogin', 'telaForm', 'telaOk'].forEach(function (id) {
-      $(id).classList.toggle('hidden', id !== tela);
+    if (typeof aoSairDaTela === 'function') aoSairDaTela(tela);
+    document.querySelectorAll('[data-tela]').forEach(function (el) {
+      el.classList.toggle('hidden', el.id !== tela);
     });
     window.scrollTo(0, 0);
   }
@@ -122,8 +127,7 @@ var S = { user: null, dados: null, hist: null, enviando: false, voltarAoTeste: f
       guardar('tse_mat', u.matricula);
       $('usuarioNome').textContent = u.nome;
       $('usuarioBox').classList.remove('hidden');
-      mostrar('telaForm');
-      carregarHistorico();
+      abrirInicio();
     }).catch(function (e) {
       toast(textoErro(e), true);
     }).then(function () {

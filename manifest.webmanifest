@@ -1,7 +1,7 @@
 {
-  "name": "Teste Semanal do Glicosímetro",
-  "short_name": "Glicosímetro",
-  "description": "Registro do teste semanal do glicosímetro (FOR.0451) — Laboratório Unimed Fortaleza",
+  "name": "Registros do Laboratório",
+  "short_name": "Registros Lab",
+  "description": "Teste semanal do glicosímetro e controle de temperatura — Laboratório Unimed Fortaleza",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -11,8 +11,23 @@
   "background_color": "#F4F8F6",
   "theme_color": "#004B52",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
