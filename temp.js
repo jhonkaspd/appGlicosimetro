@@ -1,5 +1,7 @@
 /*
   Registros do Laboratório — PWA | temp.js
+  Versão: 1.2 | Dezembro 2026
+  + Campos de cada leitura (Atual, Mín., Máx.) escolhidos no cadastro, com o padrão do tipo
   Versão: 1.1 | Dezembro 2026
   + Removida a opção PPD/Candidina/medicação: leituras por dia só pela escolha 1 ou 2
   Versão: 1.0 | Dezembro 2026
@@ -13,7 +15,7 @@ var T = {
   painel: null, equip: null, turno: null, eventos: {}, acao: null, provFeitas: {}, persistiu: null, lembrete: 30,
   qrStream: null, qrTimer: null, qrDestino: 'leitura', qrDetector: null, qrCanvas: null,
   mes: null, mesEquip: null, mesAno: null, mesMes: null, mesSel: null,
-  tipoCad: 'Refrigerador', leiturasCad: null, horarios: null
+  tipoCad: 'Refrigerador', leiturasCad: null, camposCad: [], horarios: null
 };
 var JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
 var NOMES_DIAS = { seg: 'Segunda', ter: 'Terça', qua: 'Quarta', qui: 'Quinta', sex: 'Sexta', sab: 'Sábado', dom: 'Domingo' };
@@ -599,6 +601,7 @@ function aplicarTipoCad() {
   $('ceMin').value = t.min === null ? '' : tFmt(t.min);
   $('ceMax').value = tFmt(t.max);
   $('ceIdent').placeholder = 'Ex.: ' + t.tipo + ' Coleta 01';
+  T.camposCad = t.campos.slice();
   renderCadEquip();
 }
 
@@ -616,9 +619,19 @@ function renderCadEquip() {
   $('ceDuas').setAttribute('aria-pressed', n === 2 ? 'true' : 'false');
   var nomes = { Atual: 'Atual', Min: 'Mín.', Max: 'Máx.' };
   $('ceCampos').innerHTML = ['Atual', 'Min', 'Max'].map(function (c) {
-    var on = t.campos.indexOf(c) >= 0;
-    return '<span class="chip ' + (on ? 'chip-ok' : '') + '">' + (on ? '✓ ' : '') + nomes[c] + '</span>';
+    var on = T.camposCad.indexOf(c) >= 0;
+    return '<button type="button" class="chip chip-btn chip-campo" aria-pressed="' + on + '" data-campo="' + c + '">' + (on ? '✓ ' : '') + nomes[c] + '</button>';
   }).join('');
+  $('ceCampos').querySelectorAll('[data-campo]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var c = b.dataset.campo, i = T.camposCad.indexOf(c);
+      if (i >= 0) {
+        if (T.camposCad.length === 1) return toast('Deixe ao menos um campo marcado.', true);
+        T.camposCad.splice(i, 1);
+      } else T.camposCad.push(c);
+      renderCadEquip();
+    });
+  });
 }
 
 function enviarCadEquip() {
@@ -626,7 +639,7 @@ function enviarCadEquip() {
   var n = T.leiturasCad || t.leituras;
   var p = { matricula: S.user && S.user.matricula, tipo: T.tipoCad, identificacao: $('ceIdent').value.trim(), unidade: $('ceUnidade').value,
     setor: $('ceSetor').value.trim(), patrimonio: $('cePatr').value.trim(), termometro: $('ceTermo').value.trim(),
-    min: $('ceMin').value.trim(), max: $('ceMax').value.trim(), leituras: n };
+    min: $('ceMin').value.trim(), max: $('ceMax').value.trim(), leituras: n, campos: T.camposCad.slice() };
   if (p.identificacao.length < 3) { $('ceIdent').focus(); return toast('Informe a identificação do equipamento.', true); }
   if (tNum(p.max) === null) return toast('Informe a temperatura máxima permitida.', true);
   if (S.enviando) return;
