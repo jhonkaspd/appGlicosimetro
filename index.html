@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!--
   Teste Semanal do Glicosímetro — PWA | index.html
+  Versão: 1.7 | Dezembro 2026
+  + Umidade relativa na leitura e no cadastro do Ambiente
+  + Escolha do equipamento quando o QR é de termômetro com dois eletrodos
   Versão: 1.6 | Dezembro 2026
   + Campos da leitura escolhidos no cadastro do equipamento (toque para marcar)
   Versão: 1.5 | Dezembro 2026
@@ -149,8 +152,13 @@
           <div class="campo" id="leCampoMax"><label for="leMax">Máxima (°C)</label><input id="leMax" inputmode="decimal" placeholder="0,0"></div>
         </div>
         <div class="muted" id="leDicaMinMax">Mínima e máxima desde a última leitura, como marca o termômetro. Depois de anotar, zere a memória do termômetro.</div>
+        <div class="umid-bloco hidden" id="leBlocoUmid">
+          <div class="campo"><label for="leUmid">Umidade relativa (%)</label><input id="leUmid" inputmode="decimal" placeholder="0"></div>
+          <span class="pill" id="leUmidStatus"></span>
+          <div class="muted" id="leUmidFaixa"></div>
+        </div>
       </div>
-      <div id="leAlerta" class="alerta hidden"><b>Fora da faixa.</b> Ao registrar, o app abre as providências do formulário.</div>
+      <div id="leAlerta" class="alerta hidden"><b id="leAlertaTit">Fora da faixa.</b> Ao registrar, o app abre as providências do formulário.</div>
       <div class="card">
         <div class="rotulo-campo">Houve algum evento? (opcional)</div>
         <div class="chips" id="leEventos"></div>
@@ -254,6 +262,14 @@
         </div>
         <div class="rotulo-campo">O que se registra em cada leitura (toque para marcar)</div>
         <div class="chips" id="ceCampos"></div>
+        <div id="ceBlocoUmid" class="hidden">
+          <div class="rotulo-campo">Umidade relativa permitida (%) · registrada em toda leitura</div>
+          <div class="grade duas">
+            <div class="campo"><label for="ceUmidMin">Mínima</label><input id="ceUmidMin" inputmode="decimal"></div>
+            <div class="campo"><label for="ceUmidMax">Máxima</label><input id="ceUmidMax" inputmode="decimal"></div>
+          </div>
+        </div>
+        <div class="muted" id="ceTermoDica">Termômetro de dois eletrodos: use o mesmo código na geladeira e no ambiente da mesma unidade.</div>
       </div>
       <button type="button" class="btn" id="ceEnviar">Cadastrar equipamento</button>
     </section>

@@ -7,6 +7,8 @@
   + Estilos do Início e das telas de temperatura
   Versão: 1.5 | Dezembro 2026
   + Botões de marcar os campos da leitura no cadastro
+  Versão: 1.7 | Dezembro 2026
+  + Bloco de umidade na leitura e escolha de equipamento no QR
   Versão: 1.6 | Dezembro 2026
   + Regra de ocultar vale também para cartões e linhas com display próprio
 */
@@ -264,3 +266,10 @@ button.toggle-linha { display: flex !important; }
 .chip-campo[aria-pressed="true"] { background: #E3F2EB; border-color: #9CD3B8; color: #006B41; }
 
 .hidden.hidden { display: none !important; }
+
+.umid-bloco { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: end; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.umid-bloco .muted { grid-column: 1 / -1; }
+.umid-bloco .pill { margin-bottom: 10px; }
+.campo input.valor-nc { color: var(--danger-dark); border-color: var(--danger); }
+.qr-opcao { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.qr-opcao span { font-size: 13px; font-weight: 400; opacity: .85; }

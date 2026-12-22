@@ -1,5 +1,8 @@
 /*
   Registros do Laboratório — PWA | temp.js
+  Versão: 1.4 | Dezembro 2026
+  + Ambiente: umidade relativa na leitura (faixa própria) e no cadastro
+  + QR de termômetro com dois eletrodos: pergunta qual equipamento registrar
   Versão: 1.3 | Dezembro 2026
   + Cadastrar equipamento e Horário de funcionamento só aparecem para perfil admin
   Versão: 1.2 | Dezembro 2026
@@ -53,7 +56,7 @@ document.addEventListener('DOMContentLoaded', function () {
   $('btnTempQR').addEventListener('click', function () { abrirQR('leitura'); });
   $('btnTempMes').addEventListener('click', function () { abrirMes(); });
 
-  ['leAtual', 'leMin', 'leMax'].forEach(function (id) { $(id).addEventListener('input', atualizarLeitura); });
+  ['leAtual', 'leMin', 'leMax', 'leUmid'].forEach(function (id) { $(id).addEventListener('input', atualizarLeitura); });
   $('leMenos').addEventListener('click', function () { passoAtual(-0.1); });
   $('leMais').addEventListener('click', function () { passoAtual(0.1); });
   $('leEnviar').addEventListener('click', enviarLeitura);
@@ -227,7 +230,9 @@ function abrirLeitura(e, turno) {
   $('leSub').textContent = [e.setor, e.termometro ? 'termômetro ' + e.termometro : ''].filter(String).join(' · ');
   $('leTurno').textContent = turno;
   $('leResp').textContent = S.user ? S.user.nome : '';
-  ['leAtual', 'leMin', 'leMax', 'leObs'].forEach(function (id) { $(id).value = ''; });
+  ['leAtual', 'leMin', 'leMax', 'leUmid', 'leObs'].forEach(function (id) { $(id).value = ''; });
+  $('leBlocoUmid').classList.toggle('hidden', !e.umidade);
+  $('leUmidFaixa').textContent = e.umidade ? 'faixa permitida ' + e.umidTxt : '';
   var tem = function (c) { return e.campos.indexOf(c) >= 0; };
   $('leBlocoAtual').classList.toggle('hidden', !tem('Atual'));
   $('leCampoMin').classList.toggle('hidden', !tem('Min'));
@@ -267,7 +272,15 @@ function atualizarLeitura() {
   if (e.campos.indexOf('Min') >= 0) vals.push(mi);
   if (e.campos.indexOf('Max') >= 0) vals.push(ma);
   var preenchidos = vals.filter(function (v) { return v !== null; });
-  var fora = preenchidos.some(function (v) { return (e.min !== null && v < e.min) || (e.max !== null && v > e.max); });
+  var foraTemp = preenchidos.some(function (v) { return (e.min !== null && v < e.min) || (e.max !== null && v > e.max); });
+  var u = e.umidade ? tNum($('leUmid').value) : null;
+  var foraUmid = u !== null && (u < e.umidMin || u > e.umidMax);
+  var fora = foraTemp || foraUmid;
+  var su = $('leUmidStatus');
+  if (u === null) su.className = 'pill hidden';
+  else { su.className = 'pill ' + (foraUmid ? 'nc' : 'ok'); su.textContent = foraUmid ? 'Fora da faixa' : 'Dentro da faixa'; }
+  $('leUmid').classList.toggle('valor-nc', foraUmid);
+  $('leAlertaTit').textContent = foraTemp && foraUmid ? 'Temperatura e umidade fora da faixa.' : (foraUmid ? 'Umidade fora da faixa.' : 'Fora da faixa.');
   var zonaIni = e.min === null ? 0 : parseFloat(pos(e.min));
   $('leZona').style.left = zonaIni + '%';
   $('leZona').style.width = (parseFloat(pos(e.max)) - zonaIni) + '%';
@@ -277,11 +290,11 @@ function atualizarLeitura() {
   marca('leMarcaAtual', e.campos.indexOf('Atual') >= 0 ? a : null);
   marca('leMarcaMin', e.campos.indexOf('Min') >= 0 ? mi : null);
   marca('leMarcaMax', e.campos.indexOf('Max') >= 0 ? ma : null);
-  $('leMarcaAtual').classList.toggle('bola-nc', fora);
-  $('leAtual').classList.toggle('valor-nc', fora);
+  $('leMarcaAtual').classList.toggle('bola-nc', foraTemp);
+  $('leAtual').classList.toggle('valor-nc', foraTemp);
   var st = $('leStatus');
   if (!preenchidos.length) { st.className = 'pill hidden'; }
-  else { st.className = 'pill ' + (fora ? 'nc' : 'ok'); st.textContent = fora ? 'Fora da faixa' : 'Dentro da faixa'; }
+  else { st.className = 'pill ' + (foraTemp ? 'nc' : 'ok'); st.textContent = foraTemp ? 'Fora da faixa' : 'Dentro da faixa'; }
   $('leAlerta').classList.toggle('hidden', !fora);
   var btn = $('leEnviar');
   btn.textContent = fora ? 'Registrar e abrir ação corretiva' : 'Registrar leitura';
@@ -307,6 +320,11 @@ function enviarLeitura() {
     p[c[0]] = v;
   });
   if (faltou) return toast('Informe a temperatura ' + faltou + '.', true);
+  if (e.umidade) {
+    p.Umid = tNum($('leUmid').value);
+    if (p.Umid === null) { $('leUmid').focus(); return toast('Informe a umidade (%).', true); }
+    if (p.Umid < 0 || p.Umid > 100) return toast('Umidade de 0 a 100 %.', true);
+  }
   if (p.Min !== undefined && p.Max !== undefined && p.Min > p.Max) return toast('A mínima não pode ser maior que a máxima.', true);
   if (S.enviando) return;
   S.enviando = true; tLoad(btn, true, 'Registrando…');
@@ -470,22 +488,43 @@ function tratarQR(texto) {
   res.classList.remove('hidden');
   res.innerHTML = '<p class="muted">Procurando ' + esc(texto.substring(0, 40)) + '…</p>';
   chamar('tempBuscarQR', texto).then(function (r) {
-    if (r.unidade !== tUnidade()) {
-      montarUnidadesInicio(); $('tempUnidade').value = r.unidade; guardar('tse_temp_un', r.unidade);
-    }
-    return chamar('tempPainel', r.unidade).then(function (p) {
-      T.painel = p;
-      var e = p.equipamentos.filter(function (x) { return x.id === r.id; })[0];
-      var turno = proximoTurno(e);
-      res.innerHTML = '<div class="card-topo"><div class="icone-box">' + (ICONES[e.tipo] || '') + '</div><div class="card-titulo"><small class="muted">Encontrado</small><b>' + esc(e.nome) + '</b><span>' +
-        esc(r.unidade + ' · ' + (turno === 'Reavaliação' ? 'leituras de hoje já feitas' : 'falta a leitura da ' + turno.toLowerCase())) + '</span></div></div>' +
-        '<button type="button" class="btn" id="qrIrLeitura">Registrar leitura</button>' +
-        '<button type="button" class="btn btn-claro" id="qrDeNovo">Ler outro QR Code</button>';
-      $('qrIrLeitura').addEventListener('click', function () { abrirLeitura(e, turno); });
-      $('qrDeNovo').addEventListener('click', function () { abrirQR('leitura'); });
-    });
+    if (r.opcoes && r.opcoes.length > 1) return escolherDoQR(r, res);
+    return mostrarDoQR(r, res);
   }).catch(function (err) {
     res.innerHTML = '<p class="dica erro">' + esc(textoErro(err)) + '</p><button type="button" class="btn btn-claro" id="qrDeNovo">Tentar de novo</button>';
+    $('qrDeNovo').addEventListener('click', function () { abrirQR('leitura'); });
+  });
+}
+
+/** Termômetro de dois eletrodos (geladeira + ambiente): o colaborador escolhe o que vai registrar. */
+function escolherDoQR(r, res) {
+  res.innerHTML = '<p class="rotulo-campo">Este termômetro mede dois pontos. O que você vai registrar?</p>' +
+    r.opcoes.map(function (o, i) {
+      return '<button type="button" class="btn btn-claro qr-opcao" data-op="' + i + '"><b>' + esc(o.nome) + '</b><span>' + esc(o.tipo + ' · ' + o.unidade) + '</span></button>';
+    }).join('') + '<button type="button" class="btn btn-claro" id="qrDeNovo">Ler outro QR Code</button>';
+  res.querySelectorAll('[data-op]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var o = r.opcoes[+b.dataset.op];
+      res.innerHTML = '<p class="muted">Abrindo ' + esc(o.nome) + '…</p>';
+      mostrarDoQR(o, res).catch(function (err) { res.innerHTML = '<p class="dica erro">' + esc(textoErro(err)) + '</p>'; });
+    });
+  });
+  $('qrDeNovo').addEventListener('click', function () { abrirQR('leitura'); });
+}
+
+function mostrarDoQR(r, res) {
+  if (r.unidade !== tUnidade()) {
+    montarUnidadesInicio(); $('tempUnidade').value = r.unidade; guardar('tse_temp_un', r.unidade);
+  }
+  return chamar('tempPainel', r.unidade).then(function (p) {
+    T.painel = p;
+    var e = p.equipamentos.filter(function (x) { return x.id === r.id; })[0];
+    var turno = proximoTurno(e);
+    res.innerHTML = '<div class="card-topo"><div class="icone-box">' + (ICONES[e.tipo] || '') + '</div><div class="card-titulo"><small class="muted">Encontrado</small><b>' + esc(e.nome) + '</b><span>' +
+      esc(r.unidade + ' · ' + (turno === 'Reavaliação' ? 'leituras de hoje já feitas' : 'falta a leitura da ' + turno.toLowerCase())) + '</span></div></div>' +
+      '<button type="button" class="btn" id="qrIrLeitura">Registrar leitura</button>' +
+      '<button type="button" class="btn btn-claro" id="qrDeNovo">Ler outro QR Code</button>';
+    $('qrIrLeitura').addEventListener('click', function () { abrirLeitura(e, turno); });
     $('qrDeNovo').addEventListener('click', function () { abrirQR('leitura'); });
   });
 }
@@ -610,6 +649,8 @@ function aplicarTipoCad() {
   $('ceMax').value = tFmt(t.max);
   $('ceIdent').placeholder = 'Ex.: ' + t.tipo + ' Coleta 01';
   T.camposCad = t.campos.slice();
+  $('ceUmidMin').value = t.umidade ? tFmt(t.umidade.min) : '';
+  $('ceUmidMax').value = t.umidade ? tFmt(t.umidade.max) : '';
   renderCadEquip();
 }
 
@@ -622,6 +663,8 @@ function renderCadEquip() {
     b.addEventListener('click', function () { T.tipoCad = b.dataset.tipo; T.leiturasCad = null; aplicarTipoCad(); });
   });
   $('ceForm').textContent = 'padrão do ' + t.form;
+  $('ceBlocoUmid').classList.toggle('hidden', !t.umidade);
+  $('ceTermoDica').classList.toggle('hidden', ['Refrigerador', 'Ambiente'].indexOf(t.tipo) < 0);
   var n = T.leiturasCad || t.leituras;
   $('ceUma').setAttribute('aria-pressed', n === 1 ? 'true' : 'false');
   $('ceDuas').setAttribute('aria-pressed', n === 2 ? 'true' : 'false');
@@ -647,7 +690,8 @@ function enviarCadEquip() {
   var n = T.leiturasCad || t.leituras;
   var p = { matricula: S.user && S.user.matricula, tipo: T.tipoCad, identificacao: $('ceIdent').value.trim(), unidade: $('ceUnidade').value,
     setor: $('ceSetor').value.trim(), patrimonio: $('cePatr').value.trim(), termometro: $('ceTermo').value.trim(),
-    min: $('ceMin').value.trim(), max: $('ceMax').value.trim(), leituras: n, campos: T.camposCad.slice() };
+    min: $('ceMin').value.trim(), max: $('ceMax').value.trim(), leituras: n, campos: T.camposCad.slice(),
+    umidMin: $('ceUmidMin').value.trim(), umidMax: $('ceUmidMax').value.trim() };
   if (p.identificacao.length < 3) { $('ceIdent').focus(); return toast('Informe a identificação do equipamento.', true); }
   if (tNum(p.max) === null) return toast('Informe a temperatura máxima permitida.', true);
   if (S.enviando) return;
