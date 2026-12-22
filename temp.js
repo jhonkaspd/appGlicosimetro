@@ -1,5 +1,7 @@
 /*
   Registros do Laboratório — PWA | temp.js
+  Versão: 1.3 | Dezembro 2026
+  + Cadastrar equipamento e Horário de funcionamento só aparecem para perfil admin
   Versão: 1.2 | Dezembro 2026
   + Campos de cada leitura (Atual, Mín., Máx.) escolhidos no cadastro, com o padrão do tipo
   Versão: 1.1 | Dezembro 2026
@@ -86,7 +88,11 @@ function aoSairDaTela(tela) { if (tela !== 'telaQR') pararCamera(); }
 // =============================================================================
 //  INÍCIO
 // =============================================================================
+function ehAdmin() { return !!(S.user && S.user.perfil === 'admin'); }
+
 function abrirInicio() {
+  $('btnInicioCadEquip').classList.toggle('hidden', !ehAdmin());
+  $('btnInicioHorarios').classList.toggle('hidden', !ehAdmin());
   montarUnidadesInicio();
   mostrar('telaInicio');
   atualizarInicio();
@@ -169,7 +175,8 @@ function renderPainel(p) {
   aviso.classList.toggle('hidden', !p.feriado && p.resumo.total > 0 || !p.equipamentos.length);
   aviso.textContent = p.feriado ? 'Feriado: nenhuma leitura é cobrada hoje.' : 'A unidade não abre hoje: nenhuma leitura é cobrada.';
   if (!p.equipamentos.length) {
-    $('tempLista').innerHTML = '<div class="card centro"><p>Nenhum equipamento cadastrado nesta unidade.</p><button type="button" class="btn" onclick="abrirCadEquip()">Cadastrar equipamento</button></div>';
+    $('tempLista').innerHTML = '<div class="card centro"><p>Nenhum equipamento cadastrado nesta unidade.</p>' +
+      (ehAdmin() ? '<button type="button" class="btn" onclick="abrirCadEquip()">Cadastrar equipamento</button>' : '<p class="muted">Peça a um administrador para cadastrar os equipamentos.</p>') + '</div>';
     return;
   }
   $('tempLista').innerHTML = p.equipamentos.map(function (e, i) {
@@ -580,6 +587,7 @@ function baixarPdf() {
 //  CADASTRO DE EQUIPAMENTO
 // =============================================================================
 function abrirCadEquip() {
+  if (!ehAdmin()) return toast('Somente administradores podem cadastrar equipamentos.', true);
   var garantir = T.painel && T.painel.tipos ? Promise.resolve(T.painel) : chamar('tempPainel', tUnidade());
   garantir.then(function (p) {
     T.painel = T.painel || p;
@@ -657,6 +665,7 @@ function enviarCadEquip() {
 //  HORÁRIO DE FUNCIONAMENTO
 // =============================================================================
 function abrirHorarios() {
+  if (!ehAdmin()) return toast('Somente administradores podem alterar o horário de funcionamento.', true);
   var un = tUnidade();
   $('hoUnidade').textContent = un + ' · define quando cobrar leitura';
   $('hoDias').innerHTML = '<p class="muted">Carregando…</p>';

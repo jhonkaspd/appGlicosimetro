@@ -7,6 +7,8 @@
   + Estilos do Início e das telas de temperatura
   Versão: 1.5 | Dezembro 2026
   + Botões de marcar os campos da leitura no cadastro
+  Versão: 1.6 | Dezembro 2026
+  + Regra de ocultar vale também para cartões e linhas com display próprio
 */
 :root {
     --primary: #00995D; --primary-light: #B6D44C; --deep: #004B52;
@@ -260,3 +262,5 @@ button.toggle-linha { display: flex !important; }
 
 .chip-campo { min-height: 44px; padding: 0 16px; font-size: 14px; border-color: var(--border); background: #FFFFFF; color: var(--muted); }
 .chip-campo[aria-pressed="true"] { background: #E3F2EB; border-color: #9CD3B8; color: #006B41; }
+
+.hidden.hidden { display: none !important; }
