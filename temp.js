@@ -1,5 +1,11 @@
 /*
   Registros do Laboratório — PWA | temp.js
+  Versão: 1.6 | Dezembro 2026
+  + Leitura de QR Code retirada: equipamentos são escolhidos na lista da unidade
+  Versão: 1.5 | Dezembro 2026
+  + QR da etiqueta guardado à parte do código impresso; QR desconhecido:
+    o admin vincula a um equipamento, os demais digitam o código impresso
+  + Câmera em resolução maior e leitura do centro da imagem (etiquetas pequenas)
   Versão: 1.4 | Dezembro 2026
   + Ambiente: umidade relativa na leitura (faixa própria) e no cadastro
   + QR de termômetro com dois eletrodos: pergunta qual equipamento registrar
@@ -18,11 +24,9 @@
 */
 var T = {
   painel: null, equip: null, turno: null, eventos: {}, acao: null, provFeitas: {}, persistiu: null, lembrete: 30,
-  qrStream: null, qrTimer: null, qrDestino: 'leitura', qrDetector: null, qrCanvas: null,
   mes: null, mesEquip: null, mesAno: null, mesMes: null, mesSel: null,
   tipoCad: 'Refrigerador', leiturasCad: null, camposCad: [], horarios: null
 };
-var JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
 var NOMES_DIAS = { seg: 'Segunda', ter: 'Terça', qua: 'Quarta', qui: 'Quinta', sex: 'Sexta', sab: 'Sábado', dom: 'Domingo' };
 var ORDEM_DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'];
 var ICONES = {
@@ -49,11 +53,9 @@ document.addEventListener('DOMContentLoaded', function () {
   $('tempUnidade').addEventListener('change', function () { guardar('tse_temp_un', this.value); atualizarInicio(); });
   $('cardTemp').addEventListener('click', abrirTemp);
   $('cardGlic').addEventListener('click', abrirGlic);
-  $('btnInicioQR').addEventListener('click', function () { abrirQR('leitura'); });
   $('btnInicioMes').addEventListener('click', function () { abrirMes(); });
   $('btnInicioCadEquip').addEventListener('click', abrirCadEquip);
   $('btnInicioHorarios').addEventListener('click', abrirHorarios);
-  $('btnTempQR').addEventListener('click', function () { abrirQR('leitura'); });
   $('btnTempMes').addEventListener('click', function () { abrirMes(); });
 
   ['leAtual', 'leMin', 'leMax', 'leUmid'].forEach(function (id) { $(id).addEventListener('input', atualizarLeitura); });
@@ -65,9 +67,6 @@ document.addEventListener('DOMContentLoaded', function () {
   $('acNao').addEventListener('click', function () { T.persistiu = false; renderAcaoOpcoes(); });
   $('acEnviar').addEventListener('click', enviarAcao);
 
-  $('qrVoltar').addEventListener('click', function () { pararCamera(); if (T.qrDestino === 'cadastro') mostrar('telaCadEquip'); else abrirInicio(); });
-  $('qrBuscar').addEventListener('click', function () { tratarQR($('qrManual').value); });
-  $('qrManual').addEventListener('keydown', function (e) { if (e.key === 'Enter') tratarQR(this.value); });
 
   $('mesEquip').addEventListener('change', function () { T.mesEquip = this.value; carregarMes(); });
   $('mesAnt').addEventListener('click', function () { moverMes(-1); });
@@ -76,7 +75,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
   $('ceUma').addEventListener('click', function () { T.leiturasCad = 1; renderCadEquip(); });
   $('ceDuas').addEventListener('click', function () { T.leiturasCad = 2; renderCadEquip(); });
-  $('ceLerQR').addEventListener('click', function () { abrirQR('cadastro'); });
   $('ceEnviar').addEventListener('click', enviarCadEquip);
 
   $('hoFeriados').addEventListener('click', function () { T.horarios.naoCobrarFeriados = !T.horarios.naoCobrarFeriados; renderHorarios(); });
@@ -85,8 +83,6 @@ document.addEventListener('DOMContentLoaded', function () {
   document.addEventListener('visibilitychange', function () { if (document.hidden) pararCamera(); });
 });
 
-/** Chamado por mostrar(): desliga a câmera ao sair da tela do QR. */
-function aoSairDaTela(tela) { if (tela !== 'telaQR') pararCamera(); }
 
 // =============================================================================
 //  INÍCIO
@@ -395,138 +391,6 @@ function enviarAcao() {
     abrirTemp();
   }).catch(function (err) { toast(textoErro(err), true); })
     .then(function () { S.enviando = false; tLoad(btn, false); });
-}
-
-// =============================================================================
-//  QR CODE
-// =============================================================================
-function abrirQR(destino) {
-  T.qrDestino = destino;
-  $('qrManual').value = '';
-  $('qrResultado').classList.add('hidden');
-  mostrar('telaQR');
-  iniciarCamera();
-}
-
-function iniciarCamera() {
-  var msg = $('qrMsg');
-  msg.textContent = 'Abrindo a câmera…'; msg.classList.remove('hidden');
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    msg.textContent = 'Este navegador não abre a câmera. Digite o código abaixo.';
-    return;
-  }
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (stream) {
-    T.qrStream = stream;
-    var v = $('qrVideo');
-    v.srcObject = stream;
-    return v.play().then(function () {
-      msg.classList.add('hidden');
-      return prepararLeitor();
-    }).then(function () { lerQuadro(); });
-  }).catch(function (e) {
-    msg.textContent = (e && e.name === 'NotAllowedError')
-      ? 'Sem permissão para a câmera. Libere nas configurações do navegador ou digite o código abaixo.'
-      : 'Não foi possível abrir a câmera. Digite o código abaixo.';
-  });
-}
-
-function prepararLeitor() {
-  if ('BarcodeDetector' in window) {
-    return window.BarcodeDetector.getSupportedFormats().then(function (f) {
-      if (f.indexOf('qr_code') >= 0) T.qrDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
-      else return carregarJsQR();
-    }).catch(carregarJsQR);
-  }
-  return carregarJsQR();
-}
-
-function carregarJsQR() {
-  if (window.jsQR) return Promise.resolve();
-  return new Promise(function (ok, falha) {
-    var s = document.createElement('script');
-    s.src = JSQR_URL; s.onload = ok; s.onerror = function () { $('qrMsg').textContent = 'Leitor de QR indisponível. Digite o código abaixo.'; $('qrMsg').classList.remove('hidden'); falha(); };
-    document.head.appendChild(s);
-  });
-}
-
-function lerQuadro() {
-  if (!T.qrStream) return;
-  var v = $('qrVideo');
-  var proximo = function () { T.qrTimer = setTimeout(lerQuadro, 250); };
-  if (v.readyState < 2) return proximo();
-  if (T.qrDetector) {
-    T.qrDetector.detect(v).then(function (r) { if (r && r[0] && r[0].rawValue) tratarQR(r[0].rawValue); else proximo(); }).catch(proximo);
-    return;
-  }
-  if (!window.jsQR) return proximo();
-  var c = T.qrCanvas || (T.qrCanvas = document.createElement('canvas'));
-  var w = Math.min(v.videoWidth, 640), h = Math.round(v.videoHeight * w / v.videoWidth);
-  c.width = w; c.height = h;
-  var ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(v, 0, 0, w, h);
-  var cod = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
-  if (cod && cod.data) tratarQR(cod.data); else proximo();
-}
-
-function pararCamera() {
-  clearTimeout(T.qrTimer); T.qrTimer = null;
-  if (T.qrStream) { T.qrStream.getTracks().forEach(function (t) { t.stop(); }); T.qrStream = null; }
-  var v = $('qrVideo'); if (v) v.srcObject = null;
-}
-
-function tratarQR(texto) {
-  texto = String(texto || '').trim();
-  if (!texto) return toast('Informe o código da etiqueta.', true);
-  pararCamera();
-  if (navigator.vibrate) navigator.vibrate(60);
-  if (T.qrDestino === 'cadastro') {
-    $('ceTermo').value = texto.substring(0, 30).toUpperCase();
-    mostrar('telaCadEquip');
-    return toast('Código lido: ' + texto.substring(0, 30));
-  }
-  var res = $('qrResultado');
-  res.classList.remove('hidden');
-  res.innerHTML = '<p class="muted">Procurando ' + esc(texto.substring(0, 40)) + '…</p>';
-  chamar('tempBuscarQR', texto).then(function (r) {
-    if (r.opcoes && r.opcoes.length > 1) return escolherDoQR(r, res);
-    return mostrarDoQR(r, res);
-  }).catch(function (err) {
-    res.innerHTML = '<p class="dica erro">' + esc(textoErro(err)) + '</p><button type="button" class="btn btn-claro" id="qrDeNovo">Tentar de novo</button>';
-    $('qrDeNovo').addEventListener('click', function () { abrirQR('leitura'); });
-  });
-}
-
-/** Termômetro de dois eletrodos (geladeira + ambiente): o colaborador escolhe o que vai registrar. */
-function escolherDoQR(r, res) {
-  res.innerHTML = '<p class="rotulo-campo">Este termômetro mede dois pontos. O que você vai registrar?</p>' +
-    r.opcoes.map(function (o, i) {
-      return '<button type="button" class="btn btn-claro qr-opcao" data-op="' + i + '"><b>' + esc(o.nome) + '</b><span>' + esc(o.tipo + ' · ' + o.unidade) + '</span></button>';
-    }).join('') + '<button type="button" class="btn btn-claro" id="qrDeNovo">Ler outro QR Code</button>';
-  res.querySelectorAll('[data-op]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var o = r.opcoes[+b.dataset.op];
-      res.innerHTML = '<p class="muted">Abrindo ' + esc(o.nome) + '…</p>';
-      mostrarDoQR(o, res).catch(function (err) { res.innerHTML = '<p class="dica erro">' + esc(textoErro(err)) + '</p>'; });
-    });
-  });
-  $('qrDeNovo').addEventListener('click', function () { abrirQR('leitura'); });
-}
-
-function mostrarDoQR(r, res) {
-  if (r.unidade !== tUnidade()) {
-    montarUnidadesInicio(); $('tempUnidade').value = r.unidade; guardar('tse_temp_un', r.unidade);
-  }
-  return chamar('tempPainel', r.unidade).then(function (p) {
-    T.painel = p;
-    var e = p.equipamentos.filter(function (x) { return x.id === r.id; })[0];
-    var turno = proximoTurno(e);
-    res.innerHTML = '<div class="card-topo"><div class="icone-box">' + (ICONES[e.tipo] || '') + '</div><div class="card-titulo"><small class="muted">Encontrado</small><b>' + esc(e.nome) + '</b><span>' +
-      esc(r.unidade + ' · ' + (turno === 'Reavaliação' ? 'leituras de hoje já feitas' : 'falta a leitura da ' + turno.toLowerCase())) + '</span></div></div>' +
-      '<button type="button" class="btn" id="qrIrLeitura">Registrar leitura</button>' +
-      '<button type="button" class="btn btn-claro" id="qrDeNovo">Ler outro QR Code</button>';
-    $('qrIrLeitura').addEventListener('click', function () { abrirLeitura(e, turno); });
-    $('qrDeNovo').addEventListener('click', function () { abrirQR('leitura'); });
-  });
 }
 
 // =============================================================================

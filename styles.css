@@ -7,6 +7,10 @@
   + Estilos do Início e das telas de temperatura
   Versão: 1.5 | Dezembro 2026
   + Botões de marcar os campos da leitura no cadastro
+  Versão: 1.9 | Dezembro 2026
+  + Atalho do Mapa do mês em linha inteira (sem o atalho do QR)
+  Versão: 1.8 | Dezembro 2026
+  + Linha do QR no cadastro e lista de vínculo do QR
   Versão: 1.7 | Dezembro 2026
   + Bloco de umidade na leitura e escolha de equipamento no QR
   Versão: 1.6 | Dezembro 2026
@@ -273,3 +277,10 @@ button.toggle-linha { display: flex !important; }
 .campo input.valor-nc { color: var(--danger-dark); border-color: var(--danger); }
 .qr-opcao { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
 .qr-opcao span { font-size: 13px; font-weight: 400; opacity: .85; }
+
+.linha-qr { display: flex; align-items: center; gap: 12px; }
+.linha-qr .btn { width: auto; margin: 0; }
+#ceQRStatus.lido { color: var(--primary); font-weight: 700; }
+.lista-vinculo { display: grid; gap: 8px; margin-top: 8px; }
+
+.atalho.atalho-linha { min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; }

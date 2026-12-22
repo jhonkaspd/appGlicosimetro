@@ -1,5 +1,9 @@
 /*
   Teste Semanal do Glicosímetro — PWA | sw.js
+  Versão: 1.11 | Dezembro 2026
+  + Nova versão do cache (QR Code retirado)
+  Versão: 1.10 | Dezembro 2026
+  + Nova versão do cache (QR da Engenharia Clínica)
   Versão: 1.9 | Dezembro 2026
   + Nova versão do cache (umidade e termômetro de dois eletrodos)
   Versão: 1.9 | Dezembro 2026
@@ -19,7 +23,7 @@
     quando há internet (rede primeiro). As chamadas à API não passam pelo cache.
   Ao publicar mudanças nos arquivos, aumente VERSAO para renovar o cache.
 */
-const VERSAO = 'tse-v1.9';
+const VERSAO = 'tse-v1.11';
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'temp.js', 'config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 
