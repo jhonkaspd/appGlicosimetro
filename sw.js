@@ -1,5 +1,7 @@
 /*
   Teste Semanal do Glicosímetro — PWA | sw.js
+  Versão: 1.14 | Dezembro 2026
+  + Nova versão do cache (textos da entrada)
   Versão: 1.13 | Dezembro 2026
   + Nova versão do cache (Início igual ao protótipo)
   Versão: 1.12 | Dezembro 2026
@@ -27,7 +29,7 @@
     quando há internet (rede primeiro). As chamadas à API não passam pelo cache.
   Ao publicar mudanças nos arquivos, aumente VERSAO para renovar o cache.
 */
-const VERSAO = 'tse-v1.13';
+const VERSAO = 'tse-v1.14';
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'temp.js', 'ck.js', 'mapa.js', 'config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 

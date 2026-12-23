@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!--
   Teste Semanal do Glicosímetro — PWA | index.html
+  Versão: 2.2 | Dezembro 2026
+  + Subtítulo da entrada: "Registros diários do setor de coleta"; texto do login
+    sem citar o teste do glicosímetro
   Versão: 2.1 | Dezembro 2026
   + Início igual ao protótipo: topo verde-escuro com ícone, unidade (toque para
     trocar), botão "Trocar" em pílula, saudação com data e hora; cartões com
@@ -55,7 +58,7 @@
         <div class="topo-icone"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg></div>
         <div class="topo-textos">
           <h1>Registros do Laboratório</h1>
-          <p id="topoSub">Glicosímetro e temperaturas</p>
+          <p id="topoSub">Registros diários do setor de coleta</p>
           <label class="topo-unidade" id="topoUnidadeBox"><span class="sr">Unidade</span><select id="tempUnidade" aria-label="Unidade"></select></label>
         </div>
       </div>
@@ -85,7 +88,7 @@
     <!-- LOGIN -->
     <section id="telaLogin" data-tela class="card hidden">
       <h2>Identificação</h2>
-      <p class="muted">Informe sua matrícula para registrar o teste.</p>
+      <p class="muted">Informe sua matrícula para entrar.</p>
       <form id="formLogin" autocomplete="off">
         <label for="matricula">Matrícula</label>
         <input id="matricula" inputmode="numeric" pattern="[0-9]*" maxlength="10" required>
