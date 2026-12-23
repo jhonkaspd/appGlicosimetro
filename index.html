@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <!--
   Teste Semanal do Glicosímetro — PWA | index.html
+  Versão: 2.0 | Dezembro 2026
+  + Checklist de fechamento (FOR.0008 R.01): cartão no Início e tela própria
+  + Mapa do mês único com abas Temperatura, Checklist e Glicosímetro, seletor
+    com o status de cada equipamento, resumo que filtra e legenda comum
+  + Cadastro: tipos Frigobar e Centrífuga, instrumento calibrado com datas de
+    preventiva e calibração (reaproveitadas quando o código já existe)
+  + Leitura: aviso de calibração e de instrumento trocado; banho-maria com
+    "Nível da água adequado" obrigatório
   Versão: 1.9 | Dezembro 2026
   + Leitura de QR Code retirada (tela, atalhos e campo do cadastro)
   Versão: 1.8 | Dezembro 2026
@@ -100,13 +108,22 @@
         <div class="chips" id="inicioGlicChips"></div>
       </button>
 
+      <button type="button" class="card card-link" id="cardCk">
+        <div class="card-topo">
+          <div class="icone-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00995D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 15h8"/></svg></div>
+          <div class="card-titulo"><b>Checklist de fechamento</b><span id="inicioCkSub">FOR.0008 · fim do dia</span></div>
+          <svg class="seta" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E706A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </div>
+        <div class="chips" id="inicioCkChips"></div>
+      </button>
+
       <button type="button" class="atalho atalho-linha" id="btnInicioMes">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#004B52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
         <span>Mapa do mês</span>
       </button>
 
       <button type="button" class="card linha-link" id="btnInicioCadEquip">
-        <span>Cadastrar equipamento de temperatura</span>
+        <span>Cadastrar equipamento (temperatura e centrífuga)</span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E706A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </button>
       <button type="button" class="card linha-link" id="btnInicioHorarios">
@@ -133,6 +150,7 @@
     <!-- REGISTRAR LEITURA -->
     <section id="telaLeitura" data-tela class="hidden">
       <div class="barra"><button type="button" class="voltar" data-ir="temp" aria-label="Voltar">‹</button><div><b id="leTitulo"></b><span id="leSub"></span></div></div>
+      <div id="leInstr" class="aviso-instr hidden"></div>
       <div class="card">
         <div class="titulo-linha"><span class="rotulo-campo" id="leRotulo">Temperatura</span><span class="pill" id="leStatus"></span></div>
         <div id="leBlocoAtual" class="atual-linha">
@@ -155,6 +173,10 @@
           <span class="pill" id="leUmidStatus"></span>
           <div class="muted" id="leUmidFaixa"></div>
         </div>
+        <button type="button" class="passo-item nivel-agua hidden" id="leNivel" aria-pressed="false">
+          <span class="caixa"></span><span><b>Nível da água adequado</b><br><small>Até 2 cm da borda. Obrigatório em toda leitura.</small></span>
+        </button>
+        <div class="muted txt-pend hidden" id="leNivelDica">Complete a água e marque de novo. Sem a marcação, a leitura não é registrada.</div>
       </div>
       <div id="leAlerta" class="alerta hidden"><b id="leAlertaTit">Fora da faixa.</b> Ao registrar, o app abre as providências do formulário.</div>
       <div class="card">
@@ -193,24 +215,35 @@
       <p class="muted centro">A ação fica Aberta. A supervisão conclui na plataforma.</p>
     </section>
 
-    <!-- MAPA DO MÊS -->
+    <!-- MAPA DO MÊS (único: temperatura, checklist e glicosímetro) -->
     <section id="telaMes" data-tela class="hidden">
-      <div class="barra"><button type="button" class="voltar" data-ir="temp" aria-label="Voltar">‹</button><div><b>Mapa do mês</b><span>Substitui a folha mensal do formulário</span></div></div>
-      <div class="card"><label for="mesEquip">Equipamento</label><select id="mesEquip"></select></div>
+      <div class="barra"><button type="button" class="voltar" id="mesVoltar" aria-label="Voltar">‹</button><div><b>Mapa do mês</b><span id="mesSub">Substitui a folha mensal</span></div></div>
+      <div class="segmento" role="tablist">
+        <button type="button" class="seg" role="tab" data-mapa="temp">Temperatura</button>
+        <button type="button" class="seg" role="tab" data-mapa="ck">Checklist</button>
+        <button type="button" class="seg" role="tab" data-mapa="glic">Glicosímetro</button>
+      </div>
       <div class="mes-nav">
         <button type="button" class="passo" id="mesAnt" aria-label="Mês anterior">‹</button>
         <b id="mesTitulo"></b>
         <button type="button" class="passo" id="mesProx" aria-label="Próximo mês">›</button>
       </div>
-      <div class="kpis kpis-claro">
-        <div><b id="mesFeitas">—</b><span>leituras</span></div>
-        <div><b id="mesFora" class="kpi-nc">—</b><span>fora da faixa</span></div>
-        <div><b id="mesFaixa">—</b><span>mín.–máx. °C</span></div>
+      <div id="mesSeletorBox" class="hidden">
+        <span class="rotulo-campo" id="mesSelRotulo">Equipamento</span>
+        <button type="button" class="seletor" id="mesSeletor" aria-expanded="false"></button>
+        <div class="seletor-lista hidden" id="mesOpcoes"></div>
       </div>
-      <div class="card">
+      <div class="kpis kpis-claro kpis-filtro" id="mesKpis"></div>
+      <div class="muted" id="mesFiltroTxt" style="margin:-4px 2px 10px"></div>
+      <div class="card" id="mesCalBox">
         <div class="cal cal-cab"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
         <div class="cal" id="mesCal"></div>
-        <div class="legenda"><span><i class="lg-ok"></i>Dentro da faixa</span><span><i class="lg-nc"></i>Fora da faixa</span><span><i class="lg-falta"></i>Falta leitura</span></div>
+        <div class="muted" id="mesCelDica" style="font-size:11px;margin-top:8px"></div>
+      </div>
+      <div class="card hidden" id="mesSemanas"></div>
+      <div class="legenda" style="margin:0 2px 12px">
+        <span><i class="lg-ok"></i>Conforme</span><span><i class="lg-nc"></i>Não conforme</span><span><i class="lg-falta"></i>Atrasado</span>
+        <span><i class="lg-pend"></i>Pendente (no prazo)</span><span><i class="lg-fech"></i>Fechado ou feriado</span>
       </div>
       <div class="card" id="mesDetalhe"></div>
       <button type="button" class="btn btn-escuro" id="mesPdf">Gerar PDF do mês</button>
@@ -218,7 +251,7 @@
 
     <!-- CADASTRAR EQUIPAMENTO -->
     <section id="telaCadEquip" data-tela class="hidden">
-      <div class="barra"><button type="button" class="voltar" data-ir="inicio" aria-label="Voltar">‹</button><div><b>Novo equipamento</b><span>Controle de temperatura</span></div></div>
+      <div class="barra"><button type="button" class="voltar" data-ir="inicio" aria-label="Voltar">‹</button><div><b>Novo equipamento</b><span>Ponto de leitura e instrumento calibrado</span></div></div>
       <div class="card"><div class="rotulo-campo">Tipo</div><div class="tipos" id="ceTipos"></div></div>
       <div class="card">
         <div class="campo"><label for="ceIdent">Identificação</label><input id="ceIdent" maxlength="60"></div>
@@ -226,13 +259,14 @@
           <div class="campo"><label for="ceUnidade">Unidade</label><select id="ceUnidade"></select></div>
           <div class="campo"><label for="ceSetor">Setor</label><input id="ceSetor" maxlength="60" placeholder="Ex.: Triagem"></div>
         </div>
-        <div class="grade">
-          <div class="campo"><label for="cePatr">Patrimônio</label><input id="cePatr" maxlength="30"></div>
-          <div class="campo"><label for="ceTermo">Termômetro (código impresso na etiqueta)</label>
-            <input id="ceTermo" maxlength="30" placeholder="Ex.: CEDI0027" autocapitalize="characters"></div>
+        <div class="campo" id="ceCampoPatr"><label for="cePatr">Patrimônio do equipamento</label><input id="cePatr" maxlength="30">
+          <div class="muted" id="cePatrDica"></div></div>
+        <div id="ceBlocoConteudo" class="hidden">
+          <div class="rotulo-campo">O que armazena</div>
+          <div class="chips" id="ceConteudo"></div>
         </div>
       </div>
-      <div class="card">
+      <div class="card" id="ceBlocoFaixa">
         <div class="titulo-linha"><span class="rotulo-campo">Intervalo permitido (°C)</span><span class="muted" id="ceForm"></span></div>
         <div class="grade duas">
           <div class="campo"><label for="ceMin">Mínimo</label><input id="ceMin" inputmode="decimal" placeholder="sem mínimo"></div>
@@ -252,7 +286,20 @@
             <div class="campo"><label for="ceUmidMax">Máxima</label><input id="ceUmidMax" inputmode="decimal"></div>
           </div>
         </div>
-        <div class="muted" id="ceTermoDica">Termômetro de dois eletrodos: use o mesmo código na geladeira e no ambiente da mesma unidade.</div>
+      </div>
+      <div class="card">
+        <span class="rotulo-campo">Instrumento calibrado</span>
+        <div class="muted" id="ceInstrDica" style="margin:-2px 0 10px"></div>
+        <div class="campo"><label for="ceTermo" id="ceTermoRotulo">Termômetro (etiqueta)</label>
+          <input id="ceTermo" maxlength="30" placeholder="Ex.: CEDI0027" autocapitalize="characters"></div>
+        <div id="ceInstrInfo" class="card-suave caixa-info hidden"></div>
+        <div id="ceDatas">
+          <div class="grade duas">
+            <div class="campo"><label for="cePrev">Preventiva até</label><input id="cePrev" inputmode="numeric" placeholder="mm/aaaa"></div>
+            <div class="campo"><label for="ceCalib">Calibração válida até</label><input id="ceCalib" inputmode="numeric" placeholder="mm/aaaa"></div>
+          </div>
+          <div class="muted">Como no calendário da Engenharia Clínica. Aviso 30 dias antes de vencer.</div>
+        </div>
       </div>
       <button type="button" class="btn" id="ceEnviar">Cadastrar equipamento</button>
     </section>
@@ -266,6 +313,18 @@
       <button type="button" class="toggle-linha card" id="hoFeriados" aria-pressed="true"><span class="toggle"><i></i></span><span>Não cobrar leituras em feriados (aba Feriados da planilha)</span></button>
       <div class="card card-suave"><b>Equipamento com 1 leitura por dia</b> usa a janela da manhã. Em dia que a unidade só abre à tarde, usa a da tarde.</div>
       <button type="button" class="btn" id="hoSalvar">Salvar horário</button>
+    </section>
+
+    <!-- CHECKLIST DE FECHAMENTO (FOR.0008 R.01) -->
+    <section id="telaCk" data-tela class="hidden">
+      <div class="barra"><button type="button" class="voltar" data-ir="inicio" aria-label="Voltar">‹</button><div><b>Checklist de fechamento</b><span id="ckSub">FOR.0008</span></div></div>
+      <div id="ckAviso" class="dica-ios hidden"></div>
+      <div id="ckCorpo"></div>
+      <div id="ckRodape" class="hidden">
+        <div class="linha-info"><span>Responsável: <b id="ckResp"></b></span><span id="ckConta"></span></div>
+        <button type="button" class="btn" id="ckEnviar">Registrar checklist</button>
+        <button type="button" class="btn btn-claro" id="ckMesBtn">Mapa do mês</button>
+      </div>
     </section>
 
     <!-- FORMULÁRIO -->
@@ -441,5 +500,7 @@
   <script src="config.js"></script>
   <script src="app.js"></script>
   <script src="temp.js"></script>
+  <script src="ck.js"></script>
+  <script src="mapa.js"></script>
 </body>
 </html>

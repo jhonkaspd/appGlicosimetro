@@ -1,5 +1,13 @@
 /*
   Registros do Laboratório — PWA | temp.js
+  Versão: 1.7 | Dezembro 2026
+  + Cadastro: Frigobar e Centrífuga; instrumento calibrado com datas de preventiva
+    e calibração (código já cadastrado mostra as datas e quem mais usa; admin renova
+    as datas, com ou sem cadastrar outro ponto)
+  + Leitura: aviso de calibração vencendo ou vencida e de instrumento trocado;
+    banho-maria pede "Nível da água adequado"
+  + Início: cartão do checklist de fechamento; Mapa do mês passa para mapa.js
+  + Corrige erro ao esconder o app (chamada que sobrou da câmera do QR)
   Versão: 1.6 | Dezembro 2026
   + Leitura de QR Code retirada: equipamentos são escolhidos na lista da unidade
   Versão: 1.5 | Dezembro 2026
@@ -23,9 +31,8 @@
   Usa as funções de app.js: $, esc, chamar, toast, mostrar, guardar, S, textoErro, opcao.
 */
 var T = {
-  painel: null, equip: null, turno: null, eventos: {}, acao: null, provFeitas: {}, persistiu: null, lembrete: 30,
-  mes: null, mesEquip: null, mesAno: null, mesMes: null, mesSel: null,
-  tipoCad: 'Refrigerador', leiturasCad: null, camposCad: [], horarios: null
+  painel: null, equip: null, turno: null, eventos: {}, acao: null, provFeitas: {}, persistiu: null, lembrete: 30, nivel: false,
+  tipoCad: 'Refrigerador', leiturasCad: null, camposCad: [], conteudoCad: {}, instrCad: null, renovar: false, horarios: null
 };
 var NOMES_DIAS = { seg: 'Segunda', ter: 'Terça', qua: 'Quarta', qui: 'Quinta', sex: 'Sexta', sab: 'Sábado', dom: 'Domingo' };
 var ORDEM_DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'];
@@ -33,6 +40,8 @@ var ICONES = {
   'Refrigerador': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#004B52" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M9 5v2M9 13v3"/></svg>',
   'Congelador': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E7D8A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M4 7l16 10M20 7 4 17M9 3l3 3 3-3M9 21l3-3 3 3"/></svg>',
   'Banho-maria': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B5542A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 11h18v6a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path d="M8 7c0-1.5 1-1.5 1-3M12 7c0-1.5 1-1.5 1-3M16 7c0-1.5 1-1.5 1-3"/></svg>',
+  'Frigobar': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#004B52" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M5 11h14M9 8v1M9 14v2"/></svg>',
+  'Centrífuga': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#004B52" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/></svg>',
   'Ambiente': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#004B52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M13 16.5V11a1 1 0 0 0-2 0v5.5a2 2 0 1 0 2 0z"/></svg>'
 };
 
@@ -53,34 +62,32 @@ document.addEventListener('DOMContentLoaded', function () {
   $('tempUnidade').addEventListener('change', function () { guardar('tse_temp_un', this.value); atualizarInicio(); });
   $('cardTemp').addEventListener('click', abrirTemp);
   $('cardGlic').addEventListener('click', abrirGlic);
-  $('btnInicioMes').addEventListener('click', function () { abrirMes(); });
+  $('cardCk').addEventListener('click', function () { abrirCk(); });
+  $('btnInicioMes').addEventListener('click', function () { abrirMapa('temp'); });
   $('btnInicioCadEquip').addEventListener('click', abrirCadEquip);
   $('btnInicioHorarios').addEventListener('click', abrirHorarios);
-  $('btnTempMes').addEventListener('click', function () { abrirMes(); });
+  $('btnTempMes').addEventListener('click', function () { abrirMapa('temp'); });
 
   ['leAtual', 'leMin', 'leMax', 'leUmid'].forEach(function (id) { $(id).addEventListener('input', atualizarLeitura); });
   $('leMenos').addEventListener('click', function () { passoAtual(-0.1); });
   $('leMais').addEventListener('click', function () { passoAtual(0.1); });
   $('leEnviar').addEventListener('click', enviarLeitura);
+  $('leNivel').addEventListener('click', function () { T.nivel = !T.nivel; renderNivel(); });
 
   $('acSim').addEventListener('click', function () { T.persistiu = true; renderAcaoOpcoes(); });
   $('acNao').addEventListener('click', function () { T.persistiu = false; renderAcaoOpcoes(); });
   $('acEnviar').addEventListener('click', enviarAcao);
 
 
-  $('mesEquip').addEventListener('change', function () { T.mesEquip = this.value; carregarMes(); });
-  $('mesAnt').addEventListener('click', function () { moverMes(-1); });
-  $('mesProx').addEventListener('click', function () { moverMes(1); });
-  $('mesPdf').addEventListener('click', baixarPdf);
-
   $('ceUma').addEventListener('click', function () { T.leiturasCad = 1; renderCadEquip(); });
   $('ceDuas').addEventListener('click', function () { T.leiturasCad = 2; renderCadEquip(); });
   $('ceEnviar').addEventListener('click', enviarCadEquip);
+  $('ceTermo').addEventListener('change', consultarInstrumento);
+  $('ceTermo').addEventListener('input', function () { if (T.instrCad) { T.instrCad = null; T.renovar = false; renderInstrCad(); } });
 
   $('hoFeriados').addEventListener('click', function () { T.horarios.naoCobrarFeriados = !T.horarios.naoCobrarFeriados; renderHorarios(); });
   $('hoSalvar').addEventListener('click', salvarHorarios);
 
-  document.addEventListener('visibilitychange', function () { if (document.hidden) pararCamera(); });
 });
 
 
@@ -130,6 +137,17 @@ function atualizarInicio() {
     if (r.total && !r.fora && !r.atrasadas && !r.pendentes) chips.push('<span class="chip chip-ok">Tudo registrado</span>');
     $('inicioTempChips').innerHTML = chips.join('');
   }).catch(function (e) { $('inicioTempSub').textContent = textoErro(e); });
+
+  $('inicioCkChips').innerHTML = '';
+  $('inicioCkSub').textContent = 'FOR.0008 · fim do dia';
+  chamar('ckDia', un).then(function (c) {
+    if (tUnidade() !== un) return;
+    var chip;
+    if (c.feito) chip = '<span class="chip ' + (c.feito.sim === c.feito.total ? 'chip-ok' : 'chip-nc') + '">Feito às ' + esc(c.feito.hora) + ' · ' + c.feito.sim + ' de ' + c.feito.total + ' Sim</span>';
+    else if (!c.abertoHoje) chip = '<span class="chip">Unidade fechada hoje</span>';
+    else chip = '<span class="chip chip-pend">Fazer ao fechar · ' + c.total + ' itens</span>';
+    $('inicioCkChips').innerHTML = chip;
+  }).catch(function () {});
 
   var temGlic = S.dados && S.dados.unidades.indexOf(un) >= 0;
   $('inicioGlicChips').innerHTML = '';
@@ -189,6 +207,10 @@ function renderPainel(p) {
     if (e.reavaliar) badges += '<span class="chip chip-nc">Reavaliar até ' + esc(e.reavaliar) + '</span>';
     if (e.semAcao.length) badges += '<button type="button" class="chip chip-nc chip-btn" data-acao="' + i + '">Registrar ação corretiva</button>';
     if (e.fechado) badges += '<span class="chip">Sem leitura hoje</span>';
+    var ins = e.instrumento || {};
+    if (ins.substituto) badges += '<span class="chip chip-nc">Instrumento trocado: ' + esc(ins.substituto) + '</span>';
+    else if (ins.estado === 'vencido') badges += '<span class="chip chip-nc">Calibração/preventiva vencida</span>';
+    else if (ins.estado === 'aviso') badges += '<span class="chip chip-pend">' + esc(ins.msg) + '</span>';
     return '<div class="card equip' + (temNc ? ' equip-nc' : '') + '">' +
       '<div class="card-topo"><div class="icone-box">' + (ICONES[e.tipo] || '') + '</div>' +
       '<div class="card-titulo"><b>' + esc(e.nome) + '</b><span>' + esc([e.setor, e.faixaTxt, e.leiturasDia + ' leitura' + (e.leiturasDia > 1 ? 's' : '')].filter(String).join(' · ')) + '</span></div></div>' +
@@ -223,11 +245,19 @@ function proximoTurno(e) {
 function abrirLeitura(e, turno) {
   T.equip = e; T.turno = turno; T.eventos = {};
   $('leTitulo').textContent = e.nome;
-  $('leSub').textContent = [e.setor, e.termometro ? 'termômetro ' + e.termometro : ''].filter(String).join(' · ');
+  $('leSub').textContent = [e.setor, e.termometro ? (e.nivelAgua ? 'etiqueta ' : 'termômetro ') + e.termometro : ''].filter(String).join(' · ');
   $('leTurno').textContent = turno;
   $('leResp').textContent = S.user ? S.user.nome : '';
   ['leAtual', 'leMin', 'leMax', 'leUmid', 'leObs'].forEach(function (id) { $(id).value = ''; });
   $('leBlocoUmid').classList.toggle('hidden', !e.umidade);
+  var ins = e.instrumento || {};
+  var avisa = ins.substituto || ins.estado === 'vencido' || ins.estado === 'aviso' || ins.estado === 'sem';
+  $('leInstr').classList.toggle('hidden', !avisa);
+  $('leInstr').className = 'aviso-instr' + (avisa ? '' : ' hidden') + (ins.substituto || ins.estado === 'vencido' ? ' aviso-nc' : '');
+  $('leInstr').textContent = avisa ? ins.msg : '';
+  T.nivel = false;
+  $('leNivel').classList.toggle('hidden', !e.nivelAgua);
+  renderNivel();
   $('leUmidFaixa').textContent = e.umidade ? 'faixa permitida ' + e.umidTxt : '';
   var tem = function (c) { return e.campos.indexOf(c) >= 0; };
   $('leBlocoAtual').classList.toggle('hidden', !tem('Atual'));
@@ -297,6 +327,12 @@ function atualizarLeitura() {
   btn.classList.toggle('btn-nc', fora);
 }
 
+function renderNivel() {
+  var e = T.equip; if (!e) return;
+  $('leNivel').setAttribute('aria-pressed', T.nivel ? 'true' : 'false');
+  $('leNivelDica').classList.toggle('hidden', !e.nivelAgua || T.nivel);
+}
+
 function passoAtual(d) {
   var e = T.equip, v = tNum($('leAtual').value);
   if (v === null) v = e.min !== null ? (e.min + e.max) / 2 : e.max - 5;
@@ -322,6 +358,10 @@ function enviarLeitura() {
     if (p.Umid < 0 || p.Umid > 100) return toast('Umidade de 0 a 100 %.', true);
   }
   if (p.Min !== undefined && p.Max !== undefined && p.Min > p.Max) return toast('A mínima não pode ser maior que a máxima.', true);
+  if (e.nivelAgua) {
+    if (!T.nivel) return toast('Confira o nível da água e marque "Nível da água adequado".', true);
+    p.nivelAgua = true;
+  }
   if (S.enviando) return;
   S.enviando = true; tLoad(btn, true, 'Registrando…');
   chamar('tempRegistrarLeitura', p).then(function (r) {
@@ -329,7 +369,7 @@ function enviarLeitura() {
     if (r.fora) {
       abrirAcao({ idLeitura: r.id, equipamento: r.equipamento, valTxt: r.valTxt, faixaTxt: r.faixaTxt, providencias: r.providencias, form: r.form });
     } else {
-      toast('Leitura registrada: ' + r.valTxt);
+      toast('Leitura registrada: ' + r.valTxt + (r.avisoInstrumento ? ' · ' + r.avisoInstrumento : ''), !!r.avisoInstrumento);
       abrirTemp();
     }
   }).catch(function (err) { toast(textoErro(err), true); })
@@ -394,99 +434,6 @@ function enviarAcao() {
 }
 
 // =============================================================================
-//  MAPA DO MÊS
-// =============================================================================
-function abrirMes(idEquip) {
-  var garantir = T.painel && T.painel.unidade === tUnidade() ? Promise.resolve(T.painel) : chamar('tempPainel', tUnidade());
-  mostrar('telaMes');
-  $('mesCal').innerHTML = ''; $('mesDetalhe').innerHTML = '<p class="muted">Carregando…</p>';
-  garantir.then(function (p) {
-    T.painel = p;
-    if (!p.equipamentos.length) { $('mesDetalhe').innerHTML = '<p>Nenhum equipamento cadastrado nesta unidade.</p>'; return; }
-    var ids = p.equipamentos.map(function (e) { return e.id; });
-    T.mesEquip = idEquip || (ids.indexOf(T.mesEquip) >= 0 ? T.mesEquip : ids[0]);
-    T.mesAno = null; T.mesMes = null; T.mesSel = null;
-    carregarMes();
-  }).catch(function (e) { $('mesDetalhe').innerHTML = '<p class="dica erro">' + esc(textoErro(e)) + '</p>'; });
-}
-
-function moverMes(d) {
-  if (!T.mes) return;
-  var m = T.mes.mes + d, a = T.mes.ano;
-  if (m < 1) { m = 12; a--; } if (m > 12) { m = 1; a++; }
-  T.mesAno = a; T.mesMes = m; T.mesSel = null;
-  carregarMes();
-}
-
-function carregarMes() {
-  $('mesDetalhe').innerHTML = '<p class="muted">Carregando…</p>';
-  chamar('tempMes', T.mesEquip, T.mesAno, T.mesMes).then(function (m) { T.mes = m; renderMes(); })
-    .catch(function (e) { $('mesDetalhe').innerHTML = '<p class="dica erro">' + esc(textoErro(e)) + '</p>'; });
-}
-
-function renderMes() {
-  var m = T.mes;
-  var sel = $('mesEquip');
-  sel.innerHTML = '';
-  m.equipamentosUnidade.forEach(function (e) { sel.appendChild(opcao(e.id, e.nome + ' · ' + e.form)); });
-  sel.value = m.equipamento.id;
-  $('mesTitulo').textContent = m.mesTxt;
-  $('mesFeitas').textContent = m.kpis.feitas + '/' + m.kpis.esperadas;
-  $('mesFora').textContent = m.kpis.fora;
-  $('mesFaixa').textContent = m.kpis.faixaLida;
-  $('mesPdf').textContent = 'Gerar PDF do mês no modelo ' + m.equipamento.form;
-  var html = '';
-  for (var i = 0; i < m.inicioSemana; i++) html += '<span></span>';
-  m.dias.forEach(function (d) {
-    var nc = d.slots.some(function (s) { return s.estado === 'nc'; }) || d.leituras.some(function (l) { return l.fora; });
-    var falta = d.slots.some(function (s) { return s.estado === 'falta'; });
-    var cls = d.futuro ? 'dia-futuro' : (d.fechado ? 'dia-fechado' : (nc ? 'dia-nc' : (falta ? 'dia-falta' : 'dia-ok')));
-    if (T.mesSel === d.d) cls += ' dia-sel';
-    var vals = d.slots.map(function (s) { return '<i class="v-' + s.estado + '">' + esc(s.valTxt) + '</i>'; }).join('');
-    html += '<button type="button" class="dia ' + cls + '" data-d="' + d.d + '" aria-label="Dia ' + d.d + '"><b>' + d.d + '</b>' + vals + '</button>';
-  });
-  $('mesCal').innerHTML = html;
-  $('mesCal').querySelectorAll('[data-d]').forEach(function (b) {
-    b.addEventListener('click', function () { T.mesSel = +b.dataset.d; renderMes(); });
-  });
-  renderDetalheDia();
-}
-
-function renderDetalheDia() {
-  var m = T.mes, box = $('mesDetalhe');
-  if (!T.mesSel) { box.innerHTML = '<p class="muted">Toque em um dia para ver as leituras, quem registrou e as ações corretivas.</p>'; return; }
-  var d = m.dias[T.mesSel - 1];
-  var linhas = d.leituras.map(function (l) {
-    return '<div class="det-linha"><span>' + esc(l.turno + ' · ' + l.hora + ' · ' + l.nome) + (l.eventos || l.obs ? '<br><small>' + esc([l.eventos, l.obs].filter(String).join(' · ')) + '</small>' : '') +
-      '</span><b class="' + (l.fora ? 'txt-nc' : 'txt-ok') + '">' + esc(l.valTxt) + '</b></div>';
-  });
-  d.slots.filter(function (s) { return s.estado === 'falta'; }).forEach(function (s) {
-    linhas.push('<div class="det-linha"><span>' + esc(s.turno) + '</span><b class="txt-pend">sem registro</b></div>');
-  });
-  d.acoes.forEach(function (a) {
-    linhas.push('<div class="det-linha"><span>Ação corretiva · ' + esc(a.hora) + ' · ' + esc(a.nome) + '<br><small>' + esc(a.acao) + '</small></span><b class="txt-escuro">' + esc(a.status) + '</b></div>');
-  });
-  if (!linhas.length) linhas.push('<p class="muted">' + (d.futuro ? 'Dia futuro.' : (d.fechado ? 'Unidade fechada ou feriado.' : 'Sem leituras.')) + '</p>');
-  box.innerHTML = '<b>' + d.d + ' de ' + esc(m.mesTxt.split(' ')[0].toLowerCase()) + '</b>' + linhas.join('');
-}
-
-function baixarPdf() {
-  if (!T.mes) return;
-  var btn = $('mesPdf');
-  tLoad(btn, true, 'Gerando PDF…');
-  chamar('tempPdfMes', T.mes.equipamento.id, T.mes.ano, T.mes.mes).then(function (r) {
-    var bin = atob(r.base64), bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-    var a = document.createElement('a');
-    a.href = url; a.download = r.nome; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
-    toast('PDF gerado: ' + r.nome);
-  }).catch(function (e) { toast(textoErro(e), true); })
-    .then(function () { tLoad(btn, false); });
-}
-
-// =============================================================================
 //  CADASTRO DE EQUIPAMENTO
 // =============================================================================
 function abrirCadEquip() {
@@ -498,8 +445,8 @@ function abrirCadEquip() {
     sel.innerHTML = '';
     S.dados.unidadesTodas.forEach(function (u) { sel.appendChild(opcao(u, u)); });
     sel.value = tUnidade();
-    ['ceIdent', 'ceSetor', 'cePatr', 'ceTermo'].forEach(function (id) { $(id).value = ''; });
-    T.tipoCad = 'Refrigerador'; T.leiturasCad = null;
+    ['ceIdent', 'ceSetor', 'cePatr', 'ceTermo', 'cePrev', 'ceCalib'].forEach(function (id) { $(id).value = ''; });
+    T.tipoCad = 'Refrigerador'; T.leiturasCad = null; T.instrCad = null; T.renovar = false; T.conteudoCad = {};
     aplicarTipoCad();
     mostrar('telaCadEquip');
   }).catch(function (e) { toast(textoErro(e), true); });
@@ -510,9 +457,10 @@ function tipoAtualCad() { return T.painel.tipos.filter(function (t) { return t.t
 function aplicarTipoCad() {
   var t = tipoAtualCad();
   $('ceMin').value = t.min === null ? '' : tFmt(t.min);
-  $('ceMax').value = tFmt(t.max);
-  $('ceIdent').placeholder = 'Ex.: ' + t.tipo + ' Coleta 01';
+  $('ceMax').value = t.max === null ? '' : tFmt(t.max);
+  $('ceIdent').placeholder = 'Ex.: ' + ({ 'Ambiente': 'Sala de coleta', 'Centrífuga': 'Centrífuga 01', 'Frigobar': 'Frigobar de meios de cultura' }[t.tipo] || t.tipo + ' Coleta 01');
   T.camposCad = t.campos.slice();
+  T.conteudoCad = {};
   $('ceUmidMin').value = t.umidade ? tFmt(t.umidade.min) : '';
   $('ceUmidMax').value = t.umidade ? tFmt(t.umidade.max) : '';
   renderCadEquip();
@@ -527,8 +475,22 @@ function renderCadEquip() {
     b.addEventListener('click', function () { T.tipoCad = b.dataset.tipo; T.leiturasCad = null; aplicarTipoCad(); });
   });
   $('ceForm').textContent = 'padrão do ' + t.form;
+  $('ceBlocoFaixa').classList.toggle('hidden', !!t.semLeitura);
+  $('ceCampoPatr').classList.toggle('hidden', t.tipo === 'Ambiente');
+  $('cePatrDica').textContent = t.tipo === 'Refrigerador' || t.tipo === 'Congelador' ? 'Refrigerador e congelador da mesma geladeira usam o mesmo patrimônio.' : '';
+  $('ceBlocoConteudo').classList.toggle('hidden', !t.conteudos);
+  $('ceConteudo').innerHTML = (t.conteudos || []).map(function (c) {
+    return '<button type="button" class="chip chip-btn chip-opcao" aria-pressed="' + (!!T.conteudoCad[c]) + '" data-cont="' + esc(c) + '">' + esc(c) + '</button>';
+  }).join('');
+  $('ceConteudo').querySelectorAll('[data-cont]').forEach(function (b) {
+    b.addEventListener('click', function () { T.conteudoCad[b.dataset.cont] = !T.conteudoCad[b.dataset.cont]; renderCadEquip(); });
+  });
   $('ceBlocoUmid').classList.toggle('hidden', !t.umidade);
-  $('ceTermoDica').classList.toggle('hidden', ['Refrigerador', 'Ambiente'].indexOf(t.tipo) < 0);
+  $('ceTermoRotulo').textContent = t.instrumentoProprio ? 'Etiqueta de calibração do equipamento' : 'Termômetro (etiqueta)';
+  $('ceTermo').placeholder = t.instrumentoProprio ? (t.tipo === 'Centrífuga' ? 'Ex.: CENT0045' : 'Ex.: ESCL0083') : 'Ex.: CEDI0027';
+  $('ceInstrDica').textContent = t.instrumentoProprio
+    ? (t.tipo === 'Banho-maria' ? 'Sensor acoplado: o próprio banho-maria é o instrumento. As datas ficam nele.' : 'O próprio equipamento é o instrumento: as datas de preventiva e calibração ficam nele.')
+    : 'As datas ficam no termômetro, não no ponto de leitura. Um termômetro pode medir mais de um ponto (dois eletrodos: geladeira e ambiente).';
   var n = T.leiturasCad || t.leituras;
   $('ceUma').setAttribute('aria-pressed', n === 1 ? 'true' : 'false');
   $('ceDuas').setAttribute('aria-pressed', n === 2 ? 'true' : 'false');
@@ -547,6 +509,49 @@ function renderCadEquip() {
       renderCadEquip();
     });
   });
+  $('ceEnviar').textContent = 'Cadastrar ' + t.tipo.toLowerCase();
+  renderInstrCad();
+}
+
+/** Ao sair do campo do código: mostra as datas do instrumento já cadastrado. */
+function consultarInstrumento() {
+  var cod = $('ceTermo').value.trim();
+  if (!cod) { T.instrCad = null; renderInstrCad(); return; }
+  chamar('tempInstrumento', cod).then(function (i) {
+    if ($('ceTermo').value.trim() !== cod) return;
+    T.instrCad = i; T.renovar = false; renderInstrCad();
+  }).catch(function () { T.instrCad = null; renderInstrCad(); });
+}
+
+function renderInstrCad() {
+  var i = T.instrCad, box = $('ceInstrInfo');
+  var existe = !!(i && i.existe);
+  box.classList.toggle('hidden', !existe);
+  $('ceDatas').classList.toggle('hidden', existe && !T.renovar);
+  if (!existe) return;
+  box.innerHTML = '<b>' + esc(i.tipo) + ' já cadastrado</b>' + (i.usos.length ? ' · usado em: ' + esc(i.usos.join('; ')) : '') +
+    '<br>Preventiva até <b>' + esc(i.preventivaTxt) + '</b> · Calibração válida até <b>' + esc(i.calibracaoTxt) + '</b>' +
+    '<div class="muted" style="margin-top:4px">' + esc(i.estado === 'ok' ? 'As datas ficam no instrumento e valem para todos os pontos que ele mede.' : i.msg) + '</div>' +
+    (T.renovar ? '<div class="muted" style="margin-top:6px">Preencha as novas datas abaixo. Para só renovar, sem cadastrar outro ponto, use o botão a seguir.</div>' +
+      '<button type="button" class="btn btn-claro" id="ceSoDatas" style="margin-top:8px">Salvar só as datas</button>'
+      : '<button type="button" class="link-novo" id="ceRenovar">Renovar datas (nova etiqueta)</button>');
+  var b = $('ceRenovar');
+  if (b) b.addEventListener('click', function () { T.renovar = true; $('cePrev').value = ''; $('ceCalib').value = ''; renderInstrCad(); });
+  var sd = $('ceSoDatas');
+  if (sd) sd.addEventListener('click', salvarSoDatas);
+}
+
+/** Renova as datas do instrumento sem cadastrar outro ponto de leitura. */
+function salvarSoDatas() {
+  var prev = $('cePrev').value.trim(), calib = $('ceCalib').value.trim();
+  if (!prev || !calib) return toast('Informe as datas de preventiva e calibração (mm/aaaa).', true);
+  if (S.enviando) return;
+  var btn = $('ceSoDatas');
+  S.enviando = true; tLoad(btn, true, 'Salvando…');
+  chamar('tempAtualizarInstrumento', { matricula: S.user && S.user.matricula, codigo: $('ceTermo').value.trim(), preventiva: prev, calibracao: calib })
+    .then(function (i) { T.instrCad = i; T.renovar = false; T.painel = null; renderInstrCad(); toast('Datas renovadas: ' + i.codigo + '.'); })
+    .catch(function (e) { toast(textoErro(e), true); })
+    .then(function () { S.enviando = false; tLoad(btn, false); });
 }
 
 function enviarCadEquip() {
@@ -555,16 +560,25 @@ function enviarCadEquip() {
   var p = { matricula: S.user && S.user.matricula, tipo: T.tipoCad, identificacao: $('ceIdent').value.trim(), unidade: $('ceUnidade').value,
     setor: $('ceSetor').value.trim(), patrimonio: $('cePatr').value.trim(), termometro: $('ceTermo').value.trim(),
     min: $('ceMin').value.trim(), max: $('ceMax').value.trim(), leituras: n, campos: T.camposCad.slice(),
-    umidMin: $('ceUmidMin').value.trim(), umidMax: $('ceUmidMax').value.trim() };
+    umidMin: $('ceUmidMin').value.trim(), umidMax: $('ceUmidMax').value.trim(),
+    conteudo: Object.keys(T.conteudoCad).filter(function (k) { return T.conteudoCad[k]; }),
+    preventiva: $('cePrev').value.trim(), calibracao: $('ceCalib').value.trim() };
   if (p.identificacao.length < 3) { $('ceIdent').focus(); return toast('Informe a identificação do equipamento.', true); }
-  if (tNum(p.max) === null) return toast('Informe a temperatura máxima permitida.', true);
+  if (!t.semLeitura && tNum(p.max) === null) return toast('Informe a temperatura máxima permitida.', true);
+  if (t.conteudos && !p.conteudo.length) return toast('Marque o que o ' + t.tipo.toLowerCase() + ' armazena.', true);
+  if (!p.termometro) { $('ceTermo').focus(); return toast(t.instrumentoProprio ? 'Informe a etiqueta de calibração.' : 'Informe o código do termômetro.', true); }
+  var existe = T.instrCad && T.instrCad.existe;
+  if ((!existe || T.renovar) && (!p.preventiva || !p.calibracao)) return toast('Informe as datas de preventiva e calibração (mm/aaaa).', true);
   if (S.enviando) return;
   var btn = $('ceEnviar');
   S.enviando = true; tLoad(btn, true, 'Cadastrando…');
-  chamar('tempCadastrarEquip', p).then(function (r) {
-    toast('Equipamento cadastrado: ' + p.identificacao);
+  var renovar = existe && T.renovar
+    ? chamar('tempAtualizarInstrumento', { matricula: p.matricula, codigo: p.termometro, preventiva: p.preventiva, calibracao: p.calibracao })
+    : Promise.resolve();
+  renovar.then(function () { return chamar('tempCadastrarEquip', p); }).then(function (r) {
+    toast('Cadastrado: ' + p.identificacao);
     if (r.unidade !== tUnidade()) { $('tempUnidade').value = r.unidade; guardar('tse_temp_un', r.unidade); }
-    abrirTemp();
+    if (r.semLeitura) abrirInicio(); else abrirTemp();
   }).catch(function (e) { toast(textoErro(e), true); })
     .then(function () { S.enviando = false; tLoad(btn, false); });
 }

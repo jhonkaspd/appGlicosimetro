@@ -7,6 +7,12 @@
   + Estilos do Início e das telas de temperatura
   Versão: 1.5 | Dezembro 2026
   + Botões de marcar os campos da leitura no cadastro
+  Versão: 2.0 | Dezembro 2026
+  + Checklist de fechamento (itens S/N, planos de ação, blocos)
+  + Mapa do mês único: abas, seletor com status, resumo que filtra, semanas do
+    glicosímetro, legenda comum (pendente e fechado)
+  + Aviso de calibração na leitura, nível da água do banho-maria e caixa de
+    informação do instrumento no cadastro
   Versão: 1.9 | Dezembro 2026
   + Atalho do Mapa do mês em linha inteira (sem o atalho do QR)
   Versão: 1.8 | Dezembro 2026
@@ -284,3 +290,66 @@ button.toggle-linha { display: flex !important; }
 .lista-vinculo { display: grid; gap: 8px; margin-top: 8px; }
 
 .atalho.atalho-linha { min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; }
+
+
+/* ---------- v2.0: instrumentos, checklist e mapa do mês único ---------- */
+.aviso-instr { background: #FDF1DC; border: 1px solid var(--warning); color: #6B4500; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+.aviso-instr.aviso-nc { background: #FDECEA; border-color: #E3A39C; color: var(--danger-dark); }
+.nivel-agua { width: 100%; margin-top: 12px; }
+.nivel-agua small { font-weight: 400; color: var(--muted); }
+.caixa-info { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; margin-bottom: 12px; }
+
+.seletor { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; font-family: inherit; color: var(--text); cursor: pointer; margin-bottom: 8px; }
+.seletor.seletor-prob { border-color: #E3A39C; }
+.seletor span, .seletor-op span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.seletor b { font-size: 15px; }
+.seletor small, .seletor-op small { font-size: 12px; font-weight: 600; }
+.seta-baixo { font-style: normal; color: var(--deep); }
+.seletor-lista { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin: -2px 0 12px; box-shadow: 0 8px 20px rgba(0,75,82,.12); }
+.seletor-op { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; border: 0; border-top: 1px solid #EEF2F0; background: #FFFFFF; padding: 11px 14px; font-family: inherit; color: var(--text); cursor: pointer; min-height: 52px; }
+.seletor-op:first-child { border-top: 0; }
+.seletor-op.atual { background: var(--surface-soft); }
+.seletor-op b { font-size: 14px; font-weight: 600; }
+.ponto { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+.p-ok { background: var(--primary); } .p-nc { background: var(--danger); } .p-atraso { background: var(--alert); }
+
+.kpis-filtro .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; text-align: left; font-family: inherit; color: var(--text); cursor: pointer; }
+.kpis-filtro .kpi:disabled { cursor: default; opacity: 1; }
+.kpis-filtro .kpi b { font-size: 22px; }
+.kpis-filtro .kpi span { font-size: 12px; color: var(--muted); }
+.kpis-filtro .kpi-on { border-color: var(--deep); background: var(--surface-soft); box-shadow: inset 0 0 0 1px var(--deep); }
+.dia-pend { background: #FFFFFF; border: 1px dashed var(--deep); }
+.dia-apagado, .semana-linha.dia-apagado { opacity: .25; }
+.v-pendente { color: var(--deep); } .v-futuro { color: var(--muted); }
+.lg-pend { background: #FFFFFF; border: 1px dashed var(--deep); } .lg-fech { background: #F1F4F3; border: 1px solid #E0E6E3; }
+
+#mesSemanas { padding: 6px 14px; }
+.semana-linha { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-top: 1px solid #EEF2F0; background: none; padding: 10px 0; text-align: left; font-family: inherit; color: var(--text); cursor: pointer; }
+.semana-linha:first-child { border-top: 0; }
+.semana-sel .semana-num { outline: 2px solid var(--deep); }
+.semana-num { width: 46px; height: 46px; flex-shrink: 0; border-radius: 10px; border: 1px solid #E6EEEA; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.semana-num small { font-size: 10px; font-weight: 700; color: var(--muted); }
+.semana-num b { font-size: 16px; }
+.semana-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.semana-txt b { font-size: 14px; } .semana-txt small { font-size: 12px; color: var(--muted); }
+.pill-st { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.st-ok { background: #E3F2EB; color: #006B41; } .st-nc { background: #FDECEA; color: var(--danger-dark); } .st-falta { background: #FDEBDD; color: #8A3F06; }
+.st-pend { background: #FFFFFF; color: var(--deep); border: 1px dashed var(--deep); } .st-futuro, .st-fechado { background: #F1F4F3; color: var(--muted); }
+
+.ck-bloco { font-size: 13px; font-weight: 800; color: var(--deep); letter-spacing: .02em; text-transform: uppercase; margin: 16px 2px 8px; }
+.ck-card { padding: 6px 14px; }
+.ck-cab { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid #EEF2F0; }
+.ck-cab small { font-size: 12px; font-weight: 600; }
+.ck-item { padding: 10px 0; border-top: 1px solid #EEF2F0; }
+.ck-item:first-child, .ck-cab + .ck-item { border-top: 0; }
+.ck-linha { display: flex; gap: 10px; align-items: center; }
+.ck-txt { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.ck-txt small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.sn { display: flex; gap: 6px; flex-shrink: 0; }
+.sn button { width: 48px; height: 44px; border-radius: 10px; border: 1px solid var(--border); background: #FFFFFF; font: 700 14px inherit; font-family: inherit; cursor: pointer; }
+.sn-s { color: #00764A; } .sn-n { color: var(--danger-dark); }
+.sn-s[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+.sn-n[aria-pressed="true"] { background: var(--danger); border-color: var(--danger); color: #FFFFFF; }
+.ck-plano { margin-top: 10px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.ck-plano.ck-nc { background: #FDECEA; border-color: #F2C4BE; }
+.ck-plano label { margin: 4px 0 0; }
