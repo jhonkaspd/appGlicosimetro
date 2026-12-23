@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <!--
   Teste Semanal do Glicosímetro — PWA | index.html
+  Versão: 2.1 | Dezembro 2026
+  + Início igual ao protótipo: topo verde-escuro com ícone, unidade (toque para
+    trocar), botão "Trocar" em pílula, saudação com data e hora; cartões com
+    progresso do checklist e situação do glicosímetro na semana
   Versão: 2.0 | Dezembro 2026
   + Checklist de fechamento (FOR.0008 R.01): cartão no Início e tela própria
   + Mapa do mês único com abas Temperatura, Checklist e Glicosímetro, seletor
@@ -47,17 +51,25 @@
 <body>
   <header class="topo">
     <div class="topo-in">
-      <div>
-        <h1>Registros do Laboratório</h1>
-        <p id="topoSub">Glicosímetro e temperaturas</p>
+      <div class="topo-marca">
+        <div class="topo-icone"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg></div>
+        <div class="topo-textos">
+          <h1>Registros do Laboratório</h1>
+          <p id="topoSub">Glicosímetro e temperaturas</p>
+          <label class="topo-unidade" id="topoUnidadeBox"><span class="sr">Unidade</span><select id="tempUnidade" aria-label="Unidade"></select></label>
+        </div>
       </div>
       <div class="topo-acoes">
-        <div id="usuarioBox" class="usuario hidden">
-          <span id="usuarioNome"></span>
-          <button type="button" id="btnSair" class="link-claro">Trocar</button>
-        </div>
         <button type="button" id="btnInstalar" class="btn-instalar hidden">Instalar</button>
+        <div id="usuarioBox" class="usuario hidden">
+          <span id="usuarioNome" class="sr"></span>
+          <button type="button" id="btnSair" class="btn-trocar">Trocar</button>
+        </div>
       </div>
+    </div>
+    <div class="topo-in topo-saudacao" id="topoSaudacao">
+      <b id="saudacao"></b>
+      <span id="saudacaoData"></span>
     </div>
   </header>
 
@@ -83,11 +95,6 @@
 
     <!-- INÍCIO -->
     <section id="telaInicio" data-tela class="hidden">
-      <div class="card unidade-card">
-        <label for="tempUnidade">Unidade</label>
-        <select id="tempUnidade"></select>
-      </div>
-
       <button type="button" class="card card-link" id="cardTemp">
         <div class="card-topo">
           <div class="icone-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00995D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg></div>
@@ -114,20 +121,22 @@
           <div class="card-titulo"><b>Checklist de fechamento</b><span id="inicioCkSub">FOR.0008 · fim do dia</span></div>
           <svg class="seta" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E706A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </div>
+        <div class="progresso-linha"><span id="inicioCkProg">—</span><span id="inicioCkPct" class="muted"></span></div>
+        <div class="barra-prog"><div id="inicioCkBarra" style="width:0%"></div></div>
         <div class="chips" id="inicioCkChips"></div>
       </button>
 
-      <button type="button" class="atalho atalho-linha" id="btnInicioMes">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#004B52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
-        <span>Mapa do mês</span>
+      <button type="button" class="card linha-link" id="btnInicioMes">
+        <span class="linha-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#004B52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Mapa do mês</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E706A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </button>
 
       <button type="button" class="card linha-link" id="btnInicioCadEquip">
-        <span>Cadastrar equipamento (temperatura e centrífuga)</span>
+        <span class="linha-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#004B52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Cadastrar equipamento (temperatura e centrífuga)</span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E706A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </button>
       <button type="button" class="card linha-link" id="btnInicioHorarios">
-        <span>Horário de funcionamento</span>
+        <span class="linha-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#004B52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horário de funcionamento</span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E706A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </button>
     </section>

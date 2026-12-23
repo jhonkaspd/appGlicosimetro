@@ -7,6 +7,9 @@
   + Estilos do Início e das telas de temperatura
   Versão: 1.5 | Dezembro 2026
   + Botões de marcar os campos da leitura no cadastro
+  Versão: 2.1 | Dezembro 2026
+  + Topo igual ao protótipo: verde-escuro, ícone, unidade com troca no Início,
+    "Trocar" em pílula, saudação com data e hora; linhas de atalho com ícone
   Versão: 2.0 | Dezembro 2026
   + Checklist de fechamento (itens S/N, planos de ação, blocos)
   + Mapa do mês único: abas, seletor com status, resumo que filtra, semanas do
@@ -353,3 +356,31 @@ button.toggle-linha { display: flex !important; }
 .ck-plano { margin-top: 10px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .ck-plano.ck-nc { background: #FDECEA; border-color: #F2C4BE; }
 .ck-plano label { margin: 4px 0 0; }
+
+
+/* ---------- v2.1: topo e Início iguais ao protótipo ---------- */
+.topo { background: var(--deep); }
+.topo-in { padding: 16px 18px; }
+.topo-marca { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.topo-icone { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: var(--primary); display: flex; align-items: center; justify-content: center; }
+.topo-textos { min-width: 0; }
+.topo h1 { font-size: 17px; }
+.topo p { opacity: 1; color: #CFE5DC; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.btn-trocar { background: transparent; border: 1px solid #5E9A93; color: #FFFFFF; border-radius: 999px; padding: 8px 14px; min-height: 36px; font: 600 13px inherit; font-family: inherit; cursor: pointer; }
+.usuario { text-align: right; }
+.topo-unidade { display: none; margin: 2px 0 0; }
+.topo-unidade select { width: auto; max-width: 62vw; padding: 2px 22px 2px 0; border: 0; border-radius: 0; background: transparent; color: #CFE5DC; font-size: 13px; font-weight: 600; appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23CFE5DC' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 4px center; cursor: pointer; }
+.topo-unidade select:focus { outline: 2px solid #CFE5DC; outline-offset: 2px; }
+.topo-unidade select option { color: var(--text); }
+.topo-saudacao { display: none; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 0; padding-bottom: 20px; }
+.topo-saudacao b { font-size: 22px; line-height: 1.25; }
+.topo-saudacao span { font-size: 14px; color: #CFE5DC; }
+body[data-tela-atual="telaInicio"] .topo-unidade { display: block; }
+body[data-tela-atual="telaInicio"] #topoSub { display: none; }
+body[data-tela-atual="telaInicio"] .topo-saudacao { display: flex; }
+.linha-link { color: var(--deep); font-size: 15px; }
+.linha-icone { display: flex; align-items: center; gap: 12px; }
+#telaInicio .card { border-radius: 16px; }

@@ -1,5 +1,9 @@
 /*
   Registros do Laboratório — PWA | temp.js
+  Versão: 1.8 | Dezembro 2026
+  + Início igual ao protótipo: saudação com data e hora no topo, unidade trocada
+    pelo topo, checklist com barra de progresso, glicosímetro com a situação da
+    semana (testados e pendentes) e pendências com o horário limite da janela
   Versão: 1.7 | Dezembro 2026
   + Cadastro: Frigobar e Centrífuga; instrumento calibrado com datas de preventiva
     e calibração (código já cadastrado mostra as datas e quem mais usa; admin renova
@@ -97,6 +101,12 @@ document.addEventListener('DOMContentLoaded', function () {
 function ehAdmin() { return !!(S.user && S.user.perfil === 'admin'); }
 
 function abrirInicio() {
+  var agora = new Date(), h = agora.getHours();
+  var DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  $('saudacao').textContent = (h < 12 ? 'Bom dia' : (h < 18 ? 'Boa tarde' : 'Boa noite')) + (S.user ? ', ' + S.user.nome.split(' ').slice(0, 2).join(' ') : '');
+  $('saudacaoData').textContent = DIAS[agora.getDay()] + ', ' + agora.getDate() + ' de ' + MESES[agora.getMonth()] + ' · ' +
+    String(h).padStart(2, '0') + ':' + String(agora.getMinutes()).padStart(2, '0');
   $('btnInicioCadEquip').classList.toggle('hidden', !ehAdmin());
   $('btnInicioHorarios').classList.toggle('hidden', !ehAdmin());
   montarUnidadesInicio();
@@ -133,30 +143,56 @@ function atualizarInicio() {
     var chips = [];
     if (r.fora) chips.push('<span class="chip chip-nc">' + r.fora + ' fora da faixa</span>');
     if (r.atrasadas) chips.push('<span class="chip chip-nc">' + r.atrasadas + ' atrasada' + (r.atrasadas > 1 ? 's' : '') + '</span>');
-    if (r.pendentes) chips.push('<span class="chip chip-pend">' + r.pendentes + ' pendente' + (r.pendentes > 1 ? 's' : '') + '</span>');
+    if (r.pendentes) {
+      var lim = '';
+      p.equipamentos.some(function (e) { return e.slots.some(function (s) { var m = /até (\d+h)/.exec(s.rot); if (s.estado === 'pendente' && m) { lim = m[1]; return true; } return false; }); });
+      chips.push('<span class="chip chip-pend">' + r.pendentes + (lim ? ' até as ' + lim : ' pendente' + (r.pendentes > 1 ? 's' : '')) + '</span>');
+    }
     if (r.total && !r.fora && !r.atrasadas && !r.pendentes) chips.push('<span class="chip chip-ok">Tudo registrado</span>');
     $('inicioTempChips').innerHTML = chips.join('');
   }).catch(function (e) { $('inicioTempSub').textContent = textoErro(e); });
 
   $('inicioCkChips').innerHTML = '';
   $('inicioCkSub').textContent = 'FOR.0008 · fim do dia';
+  $('inicioCkProg').textContent = '—'; $('inicioCkPct').textContent = ''; $('inicioCkBarra').style.width = '0%';
   chamar('ckDia', un).then(function (c) {
     if (tUnidade() !== un) return;
-    var chip;
-    if (c.feito) chip = '<span class="chip ' + (c.feito.sim === c.feito.total ? 'chip-ok' : 'chip-nc') + '">Feito às ' + esc(c.feito.hora) + ' · ' + c.feito.sim + ' de ' + c.feito.total + ' Sim</span>';
-    else if (!c.abertoHoje) chip = '<span class="chip">Unidade fechada hoje</span>';
-    else chip = '<span class="chip chip-pend">Fazer ao fechar · ' + c.total + ' itens</span>';
-    $('inicioCkChips').innerHTML = chip;
+    var feitos = c.feito ? c.feito.total : 0, total = c.feito ? c.feito.total : c.total;
+    var pct = total ? Math.round(feitos / total * 100) : 0;
+    $('inicioCkProg').textContent = feitos + ' de ' + total + ' itens respondidos';
+    $('inicioCkPct').textContent = pct + '%';
+    $('inicioCkBarra').style.width = pct + '%';
+    var chips = [];
+    if (c.feito) {
+      var nao = c.feito.total - c.feito.sim;
+      if (nao) chips.push('<span class="chip chip-nc">' + nao + (nao > 1 ? ' itens “Não”' : ' item “Não”') + '</span>');
+      chips.push('<span class="chip chip-ok">Feito às ' + esc(c.feito.hora) + '</span>');
+    } else if (!c.abertoHoje) chips.push('<span class="chip">Unidade fechada hoje</span>');
+    else chips.push('<span class="chip chip-pend">fazer antes de fechar</span>');
+    $('inicioCkChips').innerHTML = chips.join('');
   }).catch(function () {});
 
   var temGlic = S.dados && S.dados.unidades.indexOf(un) >= 0;
   $('inicioGlicChips').innerHTML = '';
   $('inicioGlicSub').textContent = temGlic ? 'FOR.0451 · teste semanal' : 'FOR.0451 · esta unidade não faz o teste semanal';
   if (temGlic) {
-    chamar('historicoMes', un).then(function (h) {
+    Promise.all([chamar('historicoMes', un), chamar('glicMes', un)]).then(function (r) {
       if (tUnidade() !== un) return;
-      var n = h.sessoes.filter(function (x) { return x.semana === h.semanaAtual; }).length;
-      $('inicioGlicChips').innerHTML = '<span class="chip ' + (n ? 'chip-ok' : 'chip-pend') + '">' + n + ' teste' + (n === 1 ? '' : 's') + ' nesta semana</span>';
+      var h = r[0], g = r[1];
+      var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+      $('inicioGlicSub').textContent = 'FOR.0451 · semana ' + h.semanaAtual + ' de ' + MESES[new Date().getMonth()];
+      var testados = {};
+      h.sessoes.filter(function (x) { return x.semana === h.semanaAtual; }).forEach(function (x) { testados[x.glicosimetro] = true; });
+      var esperados = g.glicosimetros.map(function (x) { return x.codigo; });
+      Object.keys(testados).forEach(function (k) { if (esperados.indexOf(k) < 0) esperados.push(k); });
+      var pend = esperados.filter(function (k) { return !testados[k]; });
+      var feitos = esperados.length - pend.length;
+      var chips = [];
+      if (esperados.length) chips.push('<span class="chip ' + (pend.length ? 'chip-ok' : 'chip-ok') + '">' + feitos + ' de ' + esperados.length + ' testado' + (esperados.length > 1 ? 's' : '') + '</span>');
+      else chips.push('<span class="chip chip-pend">Nenhum teste nesta semana</span>');
+      pend.slice(0, 3).forEach(function (k) { chips.push('<span class="chip chip-pend">' + esc(k) + ' pendente</span>'); });
+      if (pend.length > 3) chips.push('<span class="chip chip-pend">+' + (pend.length - 3) + ' pendentes</span>');
+      $('inicioGlicChips').innerHTML = chips.join('');
     }).catch(function () {});
   }
 }

@@ -1,5 +1,8 @@
 /*
   Teste Semanal do Glicosímetro — PWA | app.js
+  Versão: 1.5 | Dezembro 2026
+  + mostrar() marca a tela atual no body (data-tela-atual): o topo mostra a saudação e
+    a troca de unidade só no Início
   Versão: 1.4 | Dezembro 2026
   + Depois do login abre a tela de Início (temp.js); o teste do glicosímetro
     passa a ser aberto pelo cartão do Início
@@ -61,6 +64,7 @@ var S = { user: null, dados: null, hist: null, enviando: false, voltarAoTeste: f
     document.querySelectorAll('[data-tela]').forEach(function (el) {
       el.classList.toggle('hidden', el.id !== tela);
     });
+    document.body.setAttribute('data-tela-atual', tela);
     window.scrollTo(0, 0);
   }
   function opcao(valor, texto, desabilitada) {
